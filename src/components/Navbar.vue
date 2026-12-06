@@ -44,37 +44,41 @@ const scrollTo = (id) => {
       </a>
 
       <!-- Desktop Links -->
-      <div class="hidden md:flex items-center gap-8">
+      <div class="hidden md:flex items-center gap-4 lg:gap-8">
         <a @click.prevent="scrollTo('services')" href="#servicios" class="text-sm font-medium text-brand-muted hover:text-white transition-colors cursor-pointer">Servicios</a>
         <a @click.prevent="scrollTo('method')" href="#metodo" class="text-sm font-medium text-brand-muted hover:text-white transition-colors cursor-pointer">Nuestro Método</a>
         <a @click.prevent="scrollTo('about')" href="#nosotros" class="text-sm font-medium text-brand-muted hover:text-white transition-colors cursor-pointer">Quiénes Somos</a>
         <a @click.prevent="scrollTo('contact')" href="#contacto" class="text-sm font-medium text-brand-muted hover:text-white transition-colors cursor-pointer">Contacto</a>
+        <a href="/pago-facil" class="whitespace-nowrap text-sm font-semibold text-violet-300 transition-colors hover:text-white">Pago Fácil</a>
       </div>
 
       <!-- CTA Button -->
-      <div class="hidden md:block">
+      <div class="hidden md:flex items-center gap-3">
         <a 
           @click.prevent="scrollTo('contact')"
           href="#contacto"
-          class="relative inline-flex items-center justify-center px-4 py-2 text-xs font-semibold tracking-wider text-white uppercase transition-all duration-300 rounded-lg glass-panel shadow-neon-primary animate-pulse hover:animate-none hover:shadow-none hover:border-brand-primary/50"
+          class="relative inline-flex items-center justify-center whitespace-nowrap px-4 py-2 text-xs font-semibold tracking-wider text-white uppercase transition-all duration-300 rounded-lg glass-panel shadow-neon-primary animate-pulse hover:animate-none hover:shadow-none hover:border-brand-primary/50"
         >
           Auditoría Gratis
         </a>
       </div>
 
       <!-- Mobile Menu Button -->
-      <button 
-        @click="isMenuOpen = !isMenuOpen" 
-        class="md:hidden text-brand-muted hover:text-white focus:outline-none"
-        aria-label="Toggle menu"
-      >
-        <svg v-if="!isMenuOpen" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
-        </svg>
-        <svg v-else xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-        </svg>
-      </button>
+      <div class="flex items-center gap-4 md:hidden">
+        <button
+          @click="isMenuOpen = !isMenuOpen"
+          class="text-brand-muted hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-violet-300"
+          aria-label="Menú de navegación"
+          :aria-expanded="isMenuOpen"
+        >
+          <svg v-if="!isMenuOpen" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+          <svg v-else xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
     </div>
 
     <!-- Mobile Dropdown -->
@@ -94,6 +98,7 @@ const scrollTo = (id) => {
         <a @click.prevent="scrollTo('method')" href="#metodo" class="text-base font-medium text-brand-muted hover:text-white transition-colors py-1">Nuestro Método</a>
         <a @click.prevent="scrollTo('about')" href="#nosotros" class="text-base font-medium text-brand-muted hover:text-white transition-colors py-1">Quiénes Somos</a>
         <a @click.prevent="scrollTo('contact')" href="#contacto" class="text-base font-medium text-brand-muted hover:text-white transition-colors py-1">Contacto</a>
+        <a href="/pago-facil" class="py-1 text-base font-semibold text-violet-300 transition-colors hover:text-white">Pago Fácil</a>
         <a 
           @click.prevent="scrollTo('contact')"
           href="#contacto"

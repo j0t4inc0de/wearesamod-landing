@@ -1,4 +1,5 @@
 <script setup>
+import { defineAsyncComponent } from 'vue'
 import Navbar from './components/Navbar.vue'
 import Hero from './components/Hero.vue'
 import ChatSimulator from './components/ChatSimulator.vue'
@@ -7,10 +8,17 @@ import CaseStudies from './components/CaseStudies.vue'
 import Method from './components/Method.vue'
 import About from './components/About.vue'
 import Contact from './components/Contact.vue'
+import PagoFacil from './components/PagoFacil.vue'
+
+const isPaymentPage = /^\/pago-facil\/?$/.test(window.location.pathname)
+const isLoginPage = /^\/login\/?$/.test(window.location.pathname)
+const PagoFacilAdmin = defineAsyncComponent(() => import('./components/PagoFacilAdmin.vue'))
 </script>
 
 <template>
-  <div class="min-h-screen bg-brand-dark flex flex-col selection:bg-brand-primary/30 selection:text-white overflow-x-hidden w-full relative">
+  <PagoFacil v-if="isPaymentPage" />
+  <PagoFacilAdmin v-else-if="isLoginPage" />
+  <div v-else class="min-h-screen bg-brand-dark flex flex-col selection:bg-brand-primary/30 selection:text-white overflow-x-hidden w-full relative">
     <!-- Navbar Navigation -->
     <Navbar />
 
