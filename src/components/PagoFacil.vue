@@ -21,7 +21,7 @@ const bankTransfer = {
   accountType: 'Vista',
   accountNumber: '1044022898',
   rut: '21.351.502-0',
-  email: 'contacto@wearesamod.com',
+  email: 'wearesamod@gmail.com',
 }
 
 async function copyTransferDetails() {
@@ -201,7 +201,7 @@ onMounted(() => {
           Consulta tu mensualidad de Samod con el RUT registrado para tu servicio.
         </p>
         <div class="mt-7 hidden border-t border-brand-border pt-5 lg:block">
-          <a href="mailto:contacto@wearesamod.com" class="text-sm font-medium text-violet-300 hover:underline">¿Necesitas ayuda con tu mensualidad?</a>
+          <a href="mailto:wearesamod@gmail.com" class="text-sm font-medium text-violet-300 hover:underline">¿Necesitas ayuda con tu mensualidad?</a>
         </div>
       </div>
 
@@ -340,7 +340,7 @@ onMounted(() => {
           </section>
         </template>
 
-        <a href="mailto:contacto@wearesamod.com" class="inline-block text-sm font-medium text-violet-300 hover:underline lg:hidden">¿Necesitas ayuda con tu mensualidad?</a>
+        <a href="mailto:wearesamod@gmail.com" class="inline-block text-sm font-medium text-violet-300 hover:underline lg:hidden">¿Necesitas ayuda con tu mensualidad?</a>
       </div>
     </main>
     <footer class="border-t border-brand-border px-5 py-5 text-center text-xs text-slate-400">© {{ new Date().getFullYear() }} We Are Samod</footer>
