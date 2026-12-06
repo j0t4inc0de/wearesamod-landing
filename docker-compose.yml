@@ -8,6 +8,10 @@ services:
       dockerfile: Dockerfile
       args:
         - VITE_N8N_WEBHOOK_URL=${VITE_N8N_WEBHOOK_URL:-https://n8n.wearesamod.com/webhook/contact}
+        - VITE_PAGO_FACIL_API_URL=${VITE_PAGO_FACIL_API_URL:-/api/pago-facil}
+        - VITE_PAGO_FACIL_CHECKOUT_ENABLED=${VITE_PAGO_FACIL_CHECKOUT_ENABLED:-false}
+    environment:
+      PAGO_FACIL_UPSTREAM: ${PAGO_FACIL_UPSTREAM:-}
     restart: unless-stopped
     # Al igual que con n8n, no exponemos los puertos al Host para mantener la seguridad.
     # El túnel de Cloudflare se comunicará directamente por la red proxy_network usando wearesamod-landing:80
