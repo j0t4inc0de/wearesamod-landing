@@ -13,6 +13,34 @@ const error = ref('')
 const rutError = ref('')
 const returnToken = new URLSearchParams(window.location.search).get('checkout')
 const receipt = ref(null)
+const copiedTransfer = ref(false)
+
+const bankTransfer = {
+  bank: 'Mercado Pago',
+  accountType: 'Vista',
+  accountNumber: '1044022898',
+  rut: '21.351.502-0',
+  email: 'contacto@wearesamod.com',
+}
+
+async function copyTransferDetails() {
+  const lines = [
+    `Banco: ${bankTransfer.bank}`,
+    `Tipo de cuenta: ${bankTransfer.accountType}`,
+    `Número de cuenta: ${bankTransfer.accountNumber}`,
+    `RUT: ${bankTransfer.rut}`,
+    `Correo: ${bankTransfer.email}`,
+  ].join('\n')
+  try {
+    await navigator.clipboard.writeText(lines)
+    copiedTransfer.value = true
+    setTimeout(() => {
+      copiedTransfer.value = false
+    }, 2500)
+  } catch {
+    copiedTransfer.value = false
+  }
+}
 
 const currency = new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP' })
 const dateFormat = new Intl.DateTimeFormat('es-CL', {
@@ -231,12 +259,51 @@ onMounted(() => {
               </div>
 
               <template v-if="bill.status === 'due'">
-                <button type="button" class="payment-button w-full" :disabled="!checkoutEnabled || !bill.checkoutToken || busy" @click="pay">
-                  {{ busy ? 'Abriendo el pago…' : demoMode && checkoutEnabled ? 'Simular pago' : 'Pagar con Mercado Pago' }}
-                </button>
-                <p v-if="!checkoutEnabled || !bill.checkoutToken" class="mt-2.5 text-center text-sm text-slate-300">
-                  {{ !checkoutEnabled ? 'El pago en línea aún no está habilitado.' : 'El pago en línea no está disponible para esta mensualidad.' }}
-                </p>
+                <template v-if="checkoutEnabled">
+                  <button type="button" class="payment-button w-full" :disabled="!bill.checkoutToken || busy" @click="pay">
+                    {{ busy ? 'Abriendo el pago…' : demoMode ? 'Simular pago' : 'Pagar con Mercado Pago' }}
+                  </button>
+                  <p v-if="!bill.checkoutToken" class="mt-2.5 text-center text-sm text-slate-300">
+                    El pago en línea no está disponible para esta mensualidad.
+                  </p>
+                </template>
+                <div v-else class="rounded-xl border border-brand-border bg-[#0c101a] p-4 sm:p-5">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="text-sm font-semibold text-white">Datos para transferencia</h3>
+                    <button
+                      type="button"
+                      class="rounded-md border border-violet-400/35 bg-violet-400/10 px-3 py-1.5 text-xs font-semibold text-violet-200 transition-colors hover:bg-violet-400/20"
+                      @click="copyTransferDetails"
+                    >
+                      {{ copiedTransfer ? 'Datos copiados' : 'Copiar datos' }}
+                    </button>
+                  </div>
+                  <dl class="mt-3 grid gap-2.5 text-sm sm:grid-cols-2">
+                    <div>
+                      <dt class="text-slate-400">Banco</dt>
+                      <dd class="font-medium text-white">{{ bankTransfer.bank }}</dd>
+                    </div>
+                    <div>
+                      <dt class="text-slate-400">Tipo de cuenta</dt>
+                      <dd class="font-medium text-white">{{ bankTransfer.accountType }}</dd>
+                    </div>
+                    <div>
+                      <dt class="text-slate-400">Número de cuenta</dt>
+                      <dd class="font-medium text-white">{{ bankTransfer.accountNumber }}</dd>
+                    </div>
+                    <div>
+                      <dt class="text-slate-400">RUT</dt>
+                      <dd class="font-medium text-white">{{ bankTransfer.rut }}</dd>
+                    </div>
+                    <div class="sm:col-span-2">
+                      <dt class="text-slate-400">Correo para comprobante</dt>
+                      <dd class="font-medium text-white">{{ bankTransfer.email }}</dd>
+                    </div>
+                  </dl>
+                  <p class="mt-3 text-xs leading-relaxed text-slate-300">
+                    Envía tu comprobante a <a :href="`mailto:${bankTransfer.email}`" class="font-semibold text-violet-300 hover:underline">{{ bankTransfer.email }}</a> indicando tu RUT. Nuestro equipo confirmará tu mensualidad.
+                  </p>
+                </div>
               </template>
               <p v-if="bill.status === 'processing'" class="text-sm leading-relaxed text-slate-300">Estamos verificando el pago. Vuelve a consultar en unos minutos.</p>
             </template>
