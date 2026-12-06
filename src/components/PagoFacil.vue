@@ -16,6 +16,7 @@ const receipt = ref(null)
 const copiedTransfer = ref(false)
 
 const bankTransfer = {
+  holder: 'Juan Erices',
   bank: 'Mercado Pago',
   accountType: 'Vista',
   accountNumber: '1044022898',
@@ -25,20 +26,45 @@ const bankTransfer = {
 
 async function copyTransferDetails() {
   const lines = [
+    `Nombre: ${bankTransfer.holder}`,
+    `RUT: ${bankTransfer.rut}`,
     `Banco: ${bankTransfer.bank}`,
     `Tipo de cuenta: ${bankTransfer.accountType}`,
     `Número de cuenta: ${bankTransfer.accountNumber}`,
-    `RUT: ${bankTransfer.rut}`,
     `Correo: ${bankTransfer.email}`,
   ].join('\n')
-  try {
-    await navigator.clipboard.writeText(lines)
-    copiedTransfer.value = true
+
+  let copied = false
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(lines)
+      copied = true
+    } catch {
+      copied = false
+    }
+  }
+
+  if (!copied) {
+    const textarea = document.createElement('textarea')
+    textarea.value = lines
+    textarea.setAttribute('readonly', '')
+    textarea.style.position = 'fixed'
+    textarea.style.top = '-9999px'
+    document.body.appendChild(textarea)
+    textarea.select()
+    try {
+      copied = document.execCommand('copy')
+    } catch {
+      copied = false
+    }
+    document.body.removeChild(textarea)
+  }
+
+  copiedTransfer.value = copied
+  if (copied) {
     setTimeout(() => {
       copiedTransfer.value = false
     }, 2500)
-  } catch {
-    copiedTransfer.value = false
   }
 }
 
@@ -280,24 +306,28 @@ onMounted(() => {
                   </div>
                   <dl class="mt-3 grid gap-2.5 text-sm sm:grid-cols-2">
                     <div>
-                      <dt class="text-slate-400">Banco</dt>
-                      <dd class="font-medium text-white">{{ bankTransfer.bank }}</dd>
-                    </div>
-                    <div>
-                      <dt class="text-slate-400">Tipo de cuenta</dt>
-                      <dd class="font-medium text-white">{{ bankTransfer.accountType }}</dd>
-                    </div>
-                    <div>
-                      <dt class="text-slate-400">Número de cuenta</dt>
-                      <dd class="font-medium text-white">{{ bankTransfer.accountNumber }}</dd>
+                      <dt class="text-slate-400">Nombre</dt>
+                      <dd class="select-all font-medium text-white">{{ bankTransfer.holder }}</dd>
                     </div>
                     <div>
                       <dt class="text-slate-400">RUT</dt>
-                      <dd class="font-medium text-white">{{ bankTransfer.rut }}</dd>
+                      <dd class="select-all font-medium text-white">{{ bankTransfer.rut }}</dd>
                     </div>
-                    <div class="sm:col-span-2">
+                    <div>
+                      <dt class="text-slate-400">Banco</dt>
+                      <dd class="select-all font-medium text-white">{{ bankTransfer.bank }}</dd>
+                    </div>
+                    <div>
+                      <dt class="text-slate-400">Tipo de cuenta</dt>
+                      <dd class="select-all font-medium text-white">{{ bankTransfer.accountType }}</dd>
+                    </div>
+                    <div>
+                      <dt class="text-slate-400">Número de cuenta</dt>
+                      <dd class="select-all font-medium text-white">{{ bankTransfer.accountNumber }}</dd>
+                    </div>
+                    <div>
                       <dt class="text-slate-400">Correo para comprobante</dt>
-                      <dd class="font-medium text-white">{{ bankTransfer.email }}</dd>
+                      <dd class="select-all font-medium text-white">{{ bankTransfer.email }}</dd>
                     </div>
                   </dl>
                   <p class="mt-3 text-xs leading-relaxed text-slate-300">
