@@ -253,7 +253,7 @@ onUnmounted(clearTransferConfirmTimer)
         <a href="/" class="text-xl font-extrabold tracking-tight text-white">
           we are <span class="text-violet-300">samod</span>
         </a>
-        <a href="/" class="text-sm font-medium text-slate-300 hover:text-white">← Volver al inicio</a>
+        <a href="/" class="text-sm font-medium text-slate-300 hover:text-white">Volver al inicio</a>
       </div>
     </header>
 
