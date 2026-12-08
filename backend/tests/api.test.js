@@ -3,13 +3,14 @@ import test from 'node:test'
 import { createApp } from '../src/app.js'
 import { chileToday, currentChilePeriod } from '../src/lib/calendar.js'
 
-async function startTestServer() {
-  const { app, db } = createApp({
+async function startTestServer(overrides = {}) {
+  const { app, db, deliverTransferNotification } = createApp({
     dbPath: ':memory:',
     staffEmail: 'admin@wearesamod.com',
     staffPassword: 'secret-password',
     staffName: 'Equipo Samod',
     cookieSecure: false,
+    ...overrides,
   })
 
   const server = await new Promise((resolve) => {
@@ -20,6 +21,8 @@ async function startTestServer() {
 
   return {
     baseUrl,
+    db,
+    deliverTransferNotification,
     close: () => new Promise((resolve) => {
       server.close(() => {
         db.close()
@@ -178,6 +181,58 @@ test('full Pago Fácil and staff API lifecycle', async () => {
 
     const afterLogout = await api(srv.baseUrl, '/staff/session', { method: 'GET', cookie })
     assert.equal(afterLogout.status, 401)
+  } finally {
+    await srv.close()
+  }
+})
+
+test('transfer review persists the notification and only staff can confirm the payment', async t => {
+  const webhookUrl = 'https://notifications.example.test/webhook'
+  const webhookKey = 'test-only-key'
+  const originalFetch = globalThis.fetch
+  const notifications = []
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    if (String(url) !== webhookUrl) return originalFetch(url, options)
+    assert.equal(options.headers['X-Samod-Webhook-Key'], webhookKey)
+    notifications.push(JSON.parse(options.body))
+    return new Response(null, { status: notifications.length === 1 ? 503 : 204 })
+  })
+  const srv = await startTestServer({ transferWebhookUrl: webhookUrl, transferWebhookKey: webhookKey })
+  try {
+    const login = await api(srv.baseUrl, '/staff/login', {
+      body: { email: 'admin@wearesamod.com', password: 'secret-password' },
+    })
+    const cookie = login.headers.get('set-cookie').split(';')[0]
+    const client = await api(srv.baseUrl, '/staff/clients', {
+      cookie, body: { rut: '44444444-4', name: 'Cliente Demo', service: 'Sistema', amount: 85000, dueDay: 31 },
+    })
+    assert.equal(client.status, 201)
+    const body = { rut: '44444444-4', period: currentChilePeriod(), systemName: 'Sistema', amount: 85000, paidOn: chileToday() }
+    const report = await api(srv.baseUrl, '/transfer-reports', { body })
+    assert.equal(report.status, 201)
+    assert.equal(report.data.status, 'processing')
+    assert.ok(Date.parse(report.data.transferReport.protectedUntil) >= Date.now() + 86400000 - 1000)
+    assert.equal((await api(srv.baseUrl, '/transfer-reports', { body })).status, 409)
+    assert.equal((await api(srv.baseUrl, '/staff/transfer-reports', { method: 'GET' })).status, 401)
+    const inbox = await api(srv.baseUrl, '/staff/transfer-reports', { method: 'GET', cookie })
+    assert.equal(inbox.status, 200)
+    assert.equal(inbox.data.length, 1)
+    const [row] = inbox.data
+    assert.equal(await srv.deliverTransferNotification(), true)
+    assert.equal(await srv.deliverTransferNotification(), false)
+    srv.db.prepare('UPDATE transfer_notification_outbox SET retry_at = 0').run()
+    assert.equal(await srv.deliverTransferNotification(), true)
+    assert.equal(await srv.deliverTransferNotification(), false)
+    const notice = { reportId: row.id, localName: body.systemName, amount: body.amount, paidOn: body.paidOn }
+    assert.deepEqual(notifications, [notice, notice])
+    const route = '/staff/transfer-reports/' + row.id
+    const decision = { method: 'PATCH', cookie, body: { decision: 'approve' } }
+    assert.equal((await api(srv.baseUrl, route, { ...decision, cookie: undefined })).status, 401)
+    assert.equal((await api(srv.baseUrl, route, decision)).data.status, 'approved')
+    assert.equal((await api(srv.baseUrl, route, decision)).status, 409)
+    const paid = await api(srv.baseUrl, '/consulta', { body: { rut: body.rut } })
+    assert.equal(paid.data.status, 'paid')
+    assert.equal((await api(srv.baseUrl, '/staff/clients/' + client.data.id + '/payments', { method: 'GET', cookie })).data.length, 1)
   } finally {
     await srv.close()
   }

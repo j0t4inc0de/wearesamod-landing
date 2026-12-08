@@ -44,6 +44,33 @@ export function openDatabase(dbPath) {
     CREATE INDEX IF NOT EXISTS idx_payments_client_order
       ON payments(client_id, paid_on DESC, created_at DESC);
 
+    CREATE TABLE IF NOT EXISTS transfer_reports (
+      id TEXT PRIMARY KEY,
+      client_id TEXT NOT NULL REFERENCES clients(id),
+      period TEXT NOT NULL,
+      rut TEXT NOT NULL,
+      system_name TEXT NOT NULL,
+      amount INTEGER NOT NULL,
+      expected_amount INTEGER NOT NULL,
+      paid_on TEXT NOT NULL,
+      submitted_at TEXT NOT NULL,
+      suspension_at TEXT NOT NULL,
+      protected_until TEXT,
+      service_suspended INTEGER NOT NULL,
+      status TEXT NOT NULL DEFAULT 'pending',
+      reason TEXT,
+      decided_at TEXT,
+      decided_by TEXT,
+      UNIQUE(client_id, period)
+    );
+
+    CREATE TABLE IF NOT EXISTS transfer_notification_outbox (
+      report_id TEXT PRIMARY KEY REFERENCES transfer_reports(id),
+      attempts INTEGER NOT NULL DEFAULT 0,
+      retry_at INTEGER NOT NULL DEFAULT 0,
+      sent_at TEXT
+    );
+
     CREATE TABLE IF NOT EXISTS checkout_attempts (
       id TEXT PRIMARY KEY,
       client_id TEXT NOT NULL REFERENCES clients(id),

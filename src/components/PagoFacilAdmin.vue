@@ -1,4 +1,5 @@
 <script setup>
+import TransferReviewQueue from './TransferReviewQueue.vue'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { chileToday } from '../payments/calendar.js'
 import { latePolicyMessage } from '../payments/latePolicy.js'
@@ -78,6 +79,18 @@ function report(cause, message) {
 
 async function refreshClients() {
   clients.value = await listClients()
+}
+
+async function refreshAfterReview(id) {
+  try {
+    await refreshClients()
+    if (clientForm.value?.id === id) {
+      clientForm.value.currentBill = clients.value.find(client => client.id === id)?.currentBill
+      await loadHistory(id)
+    }
+  } catch (cause) {
+    report(cause, 'La revisión se guardó. Actualiza el panel para ver la mensualidad.')
+  }
 }
 
 async function initialize() {
@@ -330,6 +343,7 @@ watch(error, (message) => {
       <p v-if="error" ref="errorNotice" tabindex="-1" role="alert" class="mb-4 rounded-xl border border-rose-400/25 bg-rose-400/10 px-4 py-3 text-sm text-rose-100">{{ error }}</p>
       <p v-if="notice" role="status" class="mb-4 rounded-xl border border-emerald-400/25 bg-emerald-400/10 px-4 py-3 text-sm text-emerald-100">{{ notice }}</p>
 
+      <TransferReviewQueue @changed="refreshAfterReview" @expired="report($event, '')" />
       <div class="grid items-start gap-5" :class="{ 'lg:grid-cols-[minmax(18rem,0.78fr)_1.22fr]': clientForm }">
         <section class="surface min-w-0 p-5 sm:p-6" aria-labelledby="staff-clients">
           <div class="mb-4 flex flex-wrap items-baseline justify-between gap-2">

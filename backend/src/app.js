@@ -7,6 +7,8 @@ import { createBillingService } from './lib/billing.js'
 import { createMercadoPagoClient } from './lib/mercadopago.js'
 import { createPublicRouter } from './routes/public.js'
 import { createStaffRouter } from './routes/staff.js'
+import { createTransferReportsRouter } from './routes/transferReports.js'
+import { createTransferNotifications } from './lib/transferNotifications.js'
 
 export function createApp(overrides = {}) {
   const config = { ...loadConfig(), ...overrides }
@@ -14,6 +16,7 @@ export function createApp(overrides = {}) {
   const auth = createAuthHelpers(db, config)
   const billing = createBillingService(db, config)
   const mercadoPago = createMercadoPagoClient(config)
+  const deliverTransferNotification = createTransferNotifications(db, config)
 
   const app = express()
   app.disable('x-powered-by')
@@ -41,6 +44,7 @@ export function createApp(overrides = {}) {
   })
 
   app.use('/api/pago-facil', createPublicRouter({ db, config, billing, mercadoPago }))
+  app.use('/api/pago-facil', createTransferReportsRouter({ db, auth, billing }))
   app.use('/api/pago-facil/staff', createStaffRouter({ db, config, auth, billing }))
 
   app.use('/api/pago-facil', (_req, res) => {
@@ -55,5 +59,5 @@ export function createApp(overrides = {}) {
     return res.status(500).json({ error: 'internal_error' })
   })
 
-  return { app, db, config }
+  return { app, db, config, deliverTransferNotification }
 }

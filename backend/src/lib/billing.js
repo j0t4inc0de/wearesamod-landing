@@ -10,6 +10,7 @@ import {
 import { generateOpaqueToken } from './auth.js'
 
 export function createBillingService(db, config) {
+  const findTransferReport = db.prepare('SELECT status, protected_until, service_suspended, reason FROM transfer_reports WHERE client_id = ? AND period = ?')
   const findPaidStmt = db.prepare(
     `SELECT id, period, amount, paid_on, reference, method
      FROM payments
@@ -52,10 +53,11 @@ export function createBillingService(db, config) {
     }
 
     const processing = findProcessingStmt.get(client.id, period, now.getTime())
-    if (processing) {
+    const report = findTransferReport.get(client.id, period)
+    if (processing || report?.status === 'pending') {
       return {
         period,
-        amount: processing.amount,
+        amount: processing?.amount ?? client.amount,
         dueDate,
         daysUntilDue,
         status: 'processing',
@@ -89,6 +91,7 @@ export function createBillingService(db, config) {
   function buildPublicConsulta(client, now = new Date()) {
     const bill = getCurrentBill(client, now)
     if (!bill) return { status: 'none' }
+    const report = findTransferReport.get(client.id, bill.period)
 
     let checkoutToken = null
     if (bill.status === 'due') {
@@ -118,6 +121,12 @@ export function createBillingService(db, config) {
       daysUntilDue: bill.daysUntilDue,
       checkoutToken,
       latePolicy: standardLatePolicy(bill.dueDate),
+      ...(report ? { transferReport: {
+        status: report.status,
+        protectedUntil: report.protected_until,
+        serviceSuspended: Boolean(report.service_suspended),
+        ...(report.reason ? { reason: report.reason } : {}),
+      } } : {}),
     }
   }
 

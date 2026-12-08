@@ -20,6 +20,8 @@ export function loadConfig(env = process.env) {
     publicBaseUrl: (env.PUBLIC_BASE_URL || '').replace(/\/+$/, ''),
     mercadoPagoAccessToken: env.MERCADOPAGO_ACCESS_TOKEN || '',
     mercadoPagoSandbox: env.MERCADOPAGO_SANDBOX === 'true',
+    transferWebhookUrl: env.PAGO_FACIL_N8N_WEBHOOK_URL || '',
+    transferWebhookKey: env.PAGO_FACIL_N8N_WEBHOOK_KEY || '',
     checkoutTokenTtlMs: 15 * 60 * 1000,
     returnTokenTtlMs: 24 * 60 * 60 * 1000,
   }

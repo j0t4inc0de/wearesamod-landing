@@ -1,4 +1,7 @@
 <script setup>
+import { chileToday } from '../payments/calendar.js'
+import { reportTransfer } from '../payments/reviews.js'
+import { numericFieldValue, validateTransfer } from '../payments/validation.js'
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { checkoutEnabled, checkoutStatus, demoMode, lookupBill, startCheckout } from '../payments/api.js'
 import { formatRut, normalizeRut, updateRutField } from '../payments/rut.js'
@@ -8,6 +11,12 @@ const rut = ref('')
 const rutInput = ref(null)
 const resultHeading = ref(null)
 const bill = ref(null)
+const transferForm = ref(null)
+const transferError = ref('')
+const sendingTransfer = ref(false)
+const transferDeadline = new Intl.DateTimeFormat('es-CL', {
+  dateStyle: 'long', timeStyle: 'short', timeZone: 'America/Santiago',
+})
 const busy = ref(false)
 const error = ref('')
 const rutError = ref('')
@@ -99,8 +108,43 @@ function messageForError(cause, fallback) {
 
 function clearLookup() {
   bill.value = null
+  transferForm.value = null
+  transferError.value = ''
   error.value = ''
   rutError.value = ''
+}
+
+function openTransferForm() {
+  transferError.value = ''
+  transferForm.value = { systemName: '', amount: String(bill.value.amount), paidOn: chileToday() }
+  nextTick(() => document.getElementById('transfer-system')?.focus())
+}
+
+async function submitTransferReport() {
+  if (sendingTransfer.value || !transferForm.value || !bill.value) return
+  const { systemName, amount, paidOn } = transferForm.value
+  const amountValue = Number(numericFieldValue(amount, 'amount'))
+  if (!systemName.trim() || !Number.isSafeInteger(amountValue) || amountValue <= 0
+    || Object.keys(validateTransfer({ paidOn, reference: '' }).errors).length) {
+    transferError.value = 'Revisa el nombre del local, el monto en pesos y la fecha de transferencia.'
+    return
+  }
+  sendingTransfer.value = true
+  transferError.value = ''
+  try {
+    bill.value = await reportTransfer({
+      rut: normalizeRut(rut.value), period: bill.value.period, systemName: systemName.trim(), amount: amountValue, paidOn,
+    })
+    transferForm.value = null
+    await nextTick()
+    document.getElementById('transfer-status')?.focus()
+  } catch (cause) {
+    transferError.value = cause.status === 409
+      ? 'Ya existe un aviso para esta mensualidad o el cobro cambió. Consulta nuevamente con tu RUT.'
+      : 'No pudimos registrar tu aviso. Intenta nuevamente.'
+  } finally {
+    sendingTransfer.value = false
+  }
 }
 
 function updateRut(event) {
@@ -110,7 +154,7 @@ function updateRut(event) {
 }
 
 async function consult() {
-  if (busy.value) return
+  if (busy.value || sendingTransfer.value) return
   clearLookup()
   const normalized = normalizeRut(rut.value)
   if (!normalized) {
@@ -137,7 +181,7 @@ async function consult() {
 }
 
 async function pay() {
-  if (busy.value || !checkoutEnabled || !bill.value?.checkoutToken) return
+  if (busy.value || sendingTransfer.value || !checkoutEnabled || !bill.value?.checkoutToken) return
   busy.value = true
   error.value = ''
   try {
@@ -208,9 +252,9 @@ onMounted(() => {
       <div class="min-w-0 space-y-4">
         <div v-if="demoMode" class="rounded-xl border border-violet-400/30 bg-violet-400/10 px-4 py-3 text-sm text-violet-100">
           Modo de prueba local. Usa el RUT de ejemplo
-          <button type="button" class="font-semibold underline underline-offset-4" :disabled="busy || Boolean(returnToken)"
-            @click="clearLookup(); rut = '11.111.111-1'; rutInput?.focus()">
-            11.111.111-1
+          <button type="button" class="font-semibold underline underline-offset-4" :disabled="busy || sendingTransfer || Boolean(returnToken)"
+            @click="clearLookup(); rut = '44.444.444-4'; rutInput?.focus()">
+            44.444.444-4
           </button>.
         </div>
 
@@ -236,8 +280,8 @@ onMounted(() => {
                 <input id="payment-rut" ref="rutInput" :value="rut" type="text"
                   class="min-h-12 w-full min-w-0 rounded-lg border border-slate-500/70 bg-[#0c101a] px-3.5 text-base text-white placeholder:text-slate-400"
                   placeholder="12.345.678-5" autocomplete="off" autocapitalize="characters" spellcheck="false" required
-                  :aria-invalid="Boolean(rutError)" :aria-describedby="rutError ? 'rut-help rut-error' : 'rut-help'" :disabled="busy" @input="updateRut">
-                <button type="submit" class="payment-button shrink-0" :disabled="busy">
+                  :aria-invalid="Boolean(rutError)" :aria-describedby="rutError ? 'rut-help rut-error' : 'rut-help'" :disabled="busy || sendingTransfer" @input="updateRut">
+                <button type="submit" class="payment-button shrink-0" :disabled="busy || sendingTransfer">
                   {{ busy && !bill ? 'Consultando…' : 'Consultar' }}
                 </button>
               </div>
@@ -286,7 +330,7 @@ onMounted(() => {
 
               <template v-if="bill.status === 'due'">
                 <template v-if="checkoutEnabled">
-                  <button type="button" class="payment-button w-full" :disabled="!bill.checkoutToken || busy" @click="pay">
+                  <button type="button" class="payment-button w-full" :disabled="!bill.checkoutToken || busy || sendingTransfer" @click="pay">
                     {{ busy ? 'Abriendo el pago…' : demoMode ? 'Simular pago' : 'Pagar con Mercado Pago' }}
                   </button>
                   <p v-if="!bill.checkoutToken" class="mt-2.5 text-center text-sm text-slate-300">
@@ -331,11 +375,43 @@ onMounted(() => {
                     </div>
                   </dl>
                   <p class="mt-3 text-xs leading-relaxed text-slate-300">
-                    Envía tu comprobante a <a :href="`mailto:${bankTransfer.email}`" class="font-semibold text-violet-300 hover:underline">{{ bankTransfer.email }}</a> indicando tu RUT. Nuestro equipo confirmará tu mensualidad.
+                    Después de transferir, pulsa <strong class="text-white">Pago realizado</strong> para que podamos verificar el abono.
                   </p>
                 </div>
               </template>
-              <p v-if="bill.status === 'processing'" class="text-sm leading-relaxed text-slate-300">Estamos verificando el pago. Vuelve a consultar en unos minutos.</p>
+              <div v-if="bill.status === 'due' && !bill.transferReport" class="mt-5">
+                <button v-if="!transferForm" type="button" class="payment-button w-full" @click="openTransferForm">Pago realizado <span aria-hidden="true">→</span></button>
+                <form v-else class="space-y-4 rounded-xl border border-violet-300/25 bg-violet-400/5 p-4 sm:p-5" @submit.prevent="submitTransferReport">
+                  <h3 class="text-lg font-semibold text-white">Datos de tu transferencia</h3>
+                  <fieldset class="grid min-w-0 gap-3 sm:grid-cols-2" :disabled="sendingTransfer">
+                    <label class="grid gap-1.5 text-sm sm:col-span-2">Nombre del local
+                      <input id="transfer-system" v-model.trim="transferForm.systemName" class="rounded-lg glass-input px-3 py-2.5" maxlength="160" required>
+                    </label>
+                    <label class="grid gap-1.5 text-sm">RUT consultado
+                      <input :value="rut" class="rounded-lg glass-input px-3 py-2.5" readonly>
+                    </label>
+                    <label class="grid gap-1.5 text-sm">Monto transferido en CLP
+                      <input v-model.trim="transferForm.amount" class="rounded-lg glass-input px-3 py-2.5" inputmode="numeric" required>
+                    </label>
+                    <label class="grid gap-1.5 text-sm">Fecha de transferencia
+                      <input v-model="transferForm.paidOn" class="rounded-lg glass-input px-3 py-2.5" type="date" :max="chileToday()" required>
+                    </label>
+                  </fieldset>
+                  <p v-if="transferError" role="alert" class="text-sm text-rose-200">{{ transferError }}</p>
+                  <div class="flex flex-wrap items-center gap-3">
+                    <button type="submit" class="payment-button" :disabled="sendingTransfer">{{ sendingTransfer ? 'Enviando…' : 'Enviar para revisión' }}</button>
+                    <button type="button" class="px-3 py-2 text-sm text-violet-200" :disabled="sendingTransfer" @click="transferForm = null">Cancelar</button>
+                  </div>
+                </form>
+              </div>
+              <div v-if="bill.status === 'processing'" id="transfer-status" tabindex="-1" class="mt-4 rounded-xl border border-violet-300/25 bg-violet-400/5 p-4" role="status">
+                <h3 class="font-semibold text-white">Transferencia en revisión</h3>
+                <p class="mt-1 text-sm leading-relaxed text-slate-300">Recibimos tu aviso. Verificaremos el abono y podrás consultar el resultado en Pago Fácil.</p>
+                <p v-if="bill.transferReport?.protectedUntil" class="mt-2 text-sm text-violet-100">La protección temporal de tu servicio es válida hasta el <strong>{{ transferDeadline.format(new Date(bill.transferReport.protectedUntil)) }}</strong> mientras revisamos el pago.</p>
+                <p v-else-if="bill.transferReport?.serviceSuspended" class="mt-2 text-sm text-slate-300">La habilitación del servicio queda a cargo de nuestro equipo después de verificar el abono.</p>
+              </div>
+              <p v-if="bill.transferReport?.status === 'rejected'" role="status" class="mt-4 rounded-xl border border-rose-400/25 p-4 text-sm text-rose-100">No pudimos aprobar tu aviso. {{ bill.transferReport.reason }}</p>
+              <p v-if="bill.status === 'paid' && bill.transferReport?.serviceSuspended" role="status" class="mt-4 text-sm text-violet-100">Pago confirmado. La habilitación de tu servicio está pendiente de nuestro equipo.</p>
             </template>
           </section>
         </template>

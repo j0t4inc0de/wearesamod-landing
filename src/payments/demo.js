@@ -2,6 +2,7 @@ import { PaymentError } from './api.js'
 import { addCalendarDays, chileToday } from './calendar.js'
 import { currentDemoBill, readDemoStore } from './demoStore.js'
 import { standardLatePolicy } from './latePolicy.js'
+import { publicTransferStatus } from './reviewDemo.js'
 
 const examples = {
   '11111111-1': { daysUntilDue: 5, token: 'demo-vigente' },
@@ -12,7 +13,7 @@ const examples = {
 export function lookupBill(rut) {
   const { clients, payments } = readDemoStore()
   const client = clients.find(item => item.rut === rut)
-  if (client) return client.active === false ? { status: 'none' } : currentDemoBill(client, payments)
+  if (client) return client.active === false ? { status: 'none' } : publicTransferStatus(client, currentDemoBill(client, payments))
 
   const example = examples[rut]
   if (!example) return { status: 'none' }

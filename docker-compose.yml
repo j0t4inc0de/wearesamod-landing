@@ -36,6 +36,8 @@ services:
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-}
       MERCADOPAGO_ACCESS_TOKEN: ${MERCADOPAGO_ACCESS_TOKEN:-}
       MERCADOPAGO_SANDBOX: ${MERCADOPAGO_SANDBOX:-false}
+      PAGO_FACIL_N8N_WEBHOOK_URL: ${PAGO_FACIL_N8N_WEBHOOK_URL:-}
+      PAGO_FACIL_N8N_WEBHOOK_KEY: ${PAGO_FACIL_N8N_WEBHOOK_KEY:-}
     volumes:
       - pago_facil_data:/app/data
     restart: unless-stopped
