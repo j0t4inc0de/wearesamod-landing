@@ -1,6 +1,6 @@
 import express from 'express'
 import { generateOpaqueToken } from '../lib/auth.js'
-import { chileToday, standardLatePolicy } from '../lib/calendar.js'
+import { PAYMENT_WINDOW_DAYS, chileToday, standardLatePolicy } from '../lib/calendar.js'
 import { createRateLimiter } from '../lib/rateLimit.js'
 import { normalizeRut } from '../lib/rut.js'
 import { validateTransferPayload } from '../lib/validation.js'
@@ -36,7 +36,9 @@ export function createTransferReportsRouter({ db, auth, billing }) {
   const clientByRut = db.prepare('SELECT * FROM clients WHERE rut = ? AND active = 1')
   const reportById = db.prepare('SELECT * FROM transfer_reports WHERE id = ?')
   const list = db.prepare('SELECT * FROM transfer_reports ORDER BY submitted_at DESC')
-  const byPeriod = db.prepare('SELECT id FROM transfer_reports WHERE client_id = ? AND period = ?')
+  const byPeriod = db.prepare('SELECT id, status FROM transfer_reports WHERE client_id = ? AND period = ?')
+  const deleteOutboxByReport = db.prepare('DELETE FROM transfer_notification_outbox WHERE report_id = ?')
+  const deleteReportById = db.prepare('DELETE FROM transfer_reports WHERE id = ?')
   const paid = db.prepare("SELECT id FROM payments WHERE client_id = ? AND period = ? AND status = 'paid'")
   const active = db.prepare('SELECT active FROM clients WHERE id = ?')
   const insert = db.prepare(`INSERT INTO transfer_reports (
@@ -79,8 +81,19 @@ export function createTransferReportsRouter({ db, auth, billing }) {
       const client = clientByRut.get(rut)
       if (!client) return { status: 404, body: { error: 'client_not_found' } }
       const bill = billing.getCurrentBill(client, now)
-      if (bill.period !== values.period || bill.status !== 'due' || byPeriod.get(client.id, bill.period)) {
+      if (!bill || bill.period !== values.period || bill.status !== 'due') {
         return { status: 409, body: { error: 'bill_state_changed' } }
+      }
+      if (bill.daysUntilDue > PAYMENT_WINDOW_DAYS) {
+        return { status: 409, body: { error: 'payment_window_closed' } }
+      }
+      const existingReport = byPeriod.get(client.id, bill.period)
+      if (existingReport) {
+        if (existingReport.status !== 'rejected') {
+          return { status: 409, body: { error: 'bill_state_changed' } }
+        }
+        deleteOutboxByReport.run(existingReport.id)
+        deleteReportById.run(existingReport.id)
       }
       const id = generateOpaqueToken('tr')
       const suspensionAt = chileDayStart(standardLatePolicy(bill.dueDate).effectiveDate)

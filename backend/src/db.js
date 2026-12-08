@@ -19,6 +19,7 @@ export function openDatabase(dbPath) {
       service TEXT NOT NULL,
       amount INTEGER NOT NULL,
       due_day INTEGER NOT NULL,
+      billing_start_period TEXT NOT NULL DEFAULT '',
       active INTEGER NOT NULL DEFAULT 1,
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
@@ -98,6 +99,11 @@ export function openDatabase(dbPath) {
       created_at TEXT NOT NULL
     );
   `)
+
+  const clientColumns = db.prepare('PRAGMA table_info(clients)').all()
+  if (!clientColumns.some(col => col.name === 'billing_start_period')) {
+    db.exec("ALTER TABLE clients ADD COLUMN billing_start_period TEXT NOT NULL DEFAULT ''")
+  }
 
   return db
 }

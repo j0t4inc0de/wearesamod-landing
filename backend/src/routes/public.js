@@ -1,6 +1,6 @@
 import express from 'express'
 import { generateOpaqueToken } from '../lib/auth.js'
-import { chileToday, currentChilePeriod } from '../lib/calendar.js'
+import { PAYMENT_WINDOW_DAYS, chileToday, currentChilePeriod } from '../lib/calendar.js'
 import { createRateLimiter } from '../lib/rateLimit.js'
 import { normalizeRut } from '../lib/rut.js'
 
@@ -69,7 +69,8 @@ export function createPublicRouter({ db, config, billing, mercadoPago }) {
     }
 
     const currentBill = billing.getCurrentBill(client, now)
-    if (!currentBill || currentBill.period !== attempt.period || currentBill.status !== 'due' || currentBill.amount !== attempt.amount) {
+    if (!currentBill || currentBill.period !== attempt.period || currentBill.status !== 'due'
+      || currentBill.amount !== attempt.amount || currentBill.daysUntilDue > PAYMENT_WINDOW_DAYS) {
       return res.status(409).json({ error: 'bill_state_changed' })
     }
 

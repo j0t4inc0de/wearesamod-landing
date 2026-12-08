@@ -84,7 +84,9 @@ const dateFormat = new Intl.DateTimeFormat('es-CL', {
 const periodFormat = new Intl.DateTimeFormat('es-CL', { month: 'long', year: 'numeric', timeZone: 'UTC' })
 const formatDate = (date) => dateFormat.format(new Date(`${date}T00:00:00Z`))
 const formatPeriod = (period) => periodFormat.format(new Date(`${period}-01T00:00:00Z`))
-const latePolicy = computed(() => bill.value?.status === 'due' ? standardLatePolicy(bill.value.dueDate) : null)
+const paymentWindowDays = computed(() => bill.value?.paymentWindowDays ?? 5)
+const paymentWindowOpen = computed(() => bill.value?.status === 'due' && bill.value.daysUntilDue <= paymentWindowDays.value)
+const latePolicy = computed(() => paymentWindowOpen.value ? standardLatePolicy(bill.value.dueDate) : null)
 
 const timing = computed(() => {
   const days = bill.value?.daysUntilDue
@@ -305,10 +307,10 @@ onMounted(() => {
                   <p class="mt-1 text-sm capitalize text-slate-300">{{ formatPeriod(bill.period) }}</p>
                 </div>
                 <p class="rounded-full border px-3 py-1 text-xs font-semibold"
-                  :class="bill.status === 'paid' ? 'border-emerald-400/30 bg-emerald-400/10 text-emerald-200'
+                  :class="bill.status === 'paid' || (bill.status === 'due' && !paymentWindowOpen) ? 'border-emerald-400/30 bg-emerald-400/10 text-emerald-200'
                     : bill.status === 'due' && bill.daysUntilDue < 0 ? 'border-rose-400/30 bg-rose-400/10 text-rose-200'
                     : 'border-violet-400/30 bg-violet-400/10 text-violet-200'">
-                  {{ bill.status === 'paid' ? 'Pagada' : bill.status === 'processing' ? 'En verificación' : timing }}
+                  {{ bill.status === 'paid' ? 'Pagada' : bill.status === 'processing' ? 'En verificación' : !paymentWindowOpen ? 'Mensualidad activa' : timing }}
                 </p>
               </header>
 
@@ -323,12 +325,20 @@ onMounted(() => {
                 </div>
               </dl>
 
+              <div v-if="bill.status === 'due' && !paymentWindowOpen" class="rounded-xl border border-emerald-400/25 bg-emerald-400/[0.07] px-4 py-4">
+                <h3 class="text-sm font-semibold text-emerald-100">Tu mensualidad está activa</h3>
+                <p class="mt-1 text-sm leading-relaxed text-emerald-100/85">
+                  Tu próximo vencimiento es el <strong>{{ formatDate(bill.dueDate) }}</strong> (faltan {{ bill.daysUntilDue }} días).
+                  Los datos de transferencia y el pago se habilitarán automáticamente {{ paymentWindowDays }} días antes de tu vencimiento.
+                </p>
+              </div>
+
               <div v-if="latePolicy" class="mb-5 rounded-xl border border-amber-300/25 bg-amber-300/[0.07] px-4 py-3.5">
                 <h3 class="text-sm font-semibold text-amber-100">Si el pago sigue pendiente</h3>
                 <p class="mt-1 text-sm leading-relaxed text-amber-100/85">{{ latePolicy.description }} Esta condición aplica desde el {{ formatDate(latePolicy.effectiveDate) }}.</p>
               </div>
 
-              <template v-if="bill.status === 'due'">
+              <template v-if="paymentWindowOpen">
                 <template v-if="checkoutEnabled">
                   <button type="button" class="payment-button w-full" :disabled="!bill.checkoutToken || busy || sendingTransfer" @click="pay">
                     {{ busy ? 'Abriendo el pago…' : demoMode ? 'Simular pago' : 'Pagar con Mercado Pago' }}
@@ -379,7 +389,7 @@ onMounted(() => {
                   </p>
                 </div>
               </template>
-              <div v-if="bill.status === 'due' && !bill.transferReport" class="mt-5">
+              <div v-if="paymentWindowOpen && (!bill.transferReport || bill.transferReport.status === 'rejected')" class="mt-5">
                 <button v-if="!transferForm" type="button" class="payment-button w-full" @click="openTransferForm">Pago realizado <span aria-hidden="true">→</span></button>
                 <form v-else class="space-y-4 rounded-xl border border-violet-300/25 bg-violet-400/5 p-4 sm:p-5" @submit.prevent="submitTransferReport">
                   <h3 class="text-lg font-semibold text-white">Datos de tu transferencia</h3>

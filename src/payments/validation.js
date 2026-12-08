@@ -22,7 +22,7 @@ export function validateCredentials({ email, password }) {
   return { errors, values: { email: cleanEmail, password } }
 }
 
-export function validateClient({ rut, name, service, amount, dueDay }) {
+export function validateClient({ rut, name, service, amount, dueDay, billingStartPeriod = '' }) {
   const errors = {}
   const normalizedRut = normalizeRut(rut)
   const cleanName = name.trim()
@@ -31,6 +31,7 @@ export function validateClient({ rut, name, service, amount, dueDay }) {
   const dayDigits = numericFieldValue(String(dueDay), 'dueDay')
   const amountNumber = Number(amountDigits)
   const dueDayNumber = Number(dayDigits)
+  const cleanStartPeriod = typeof billingStartPeriod === 'string' ? billingStartPeriod.trim() : ''
 
   if (!/[\p{L}\p{N}]/u.test(cleanName) || cleanName.length > 120 || hasControlCharacter.test(cleanName)) {
     errors.name = 'Ingresa un nombre o empresa de hasta 120 caracteres.'
@@ -45,12 +46,15 @@ export function validateClient({ rut, name, service, amount, dueDay }) {
   if (!Number.isInteger(dueDayNumber) || dueDayNumber < 1 || dueDayNumber > 31) {
     errors.dueDay = 'Ingresa un día entre 1 y 31.'
   }
+  if (cleanStartPeriod && !/^\d{4}-(0[1-9]|1[0-2])$/.test(cleanStartPeriod)) {
+    errors.billingStartPeriod = 'Ingresa un mes válido en formato AAAA-MM.'
+  }
 
   return {
     errors,
     values: {
       rut: normalizedRut, name: cleanName, service: cleanService, amount: amountNumber, dueDay: dueDayNumber,
-      graceDays, latePolicy: latePolicyMessage,
+      billingStartPeriod: cleanStartPeriod, graceDays, latePolicy: latePolicyMessage,
     },
   }
 }

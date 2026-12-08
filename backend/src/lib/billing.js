@@ -1,6 +1,7 @@
 import {
   GRACE_DAYS,
   LATE_POLICY_MESSAGE,
+  PAYMENT_WINDOW_DAYS,
   chileToday,
   currentChilePeriod,
   daysBetween,
@@ -37,7 +38,10 @@ export function createBillingService(db, config) {
     if (!client.active) return null
 
     const today = chileToday(now)
-    const period = currentChilePeriod(now)
+    const currentPeriod = currentChilePeriod(now)
+    const period = client.billing_start_period && client.billing_start_period > currentPeriod
+      ? client.billing_start_period
+      : currentPeriod
     const dueDate = monthlyDueDate(period, client.due_day)
     const daysUntilDue = daysBetween(today, dueDate)
 
@@ -81,6 +85,7 @@ export function createBillingService(db, config) {
       service: client.service,
       amount: client.amount,
       dueDay: client.due_day,
+      billingStartPeriod: client.billing_start_period || '',
       graceDays: GRACE_DAYS,
       latePolicy: LATE_POLICY_MESSAGE,
       active: Boolean(client.active),
@@ -92,9 +97,10 @@ export function createBillingService(db, config) {
     const bill = getCurrentBill(client, now)
     if (!bill) return { status: 'none' }
     const report = findTransferReport.get(client.id, bill.period)
+    const paymentOpen = bill.status === 'due' && bill.daysUntilDue <= PAYMENT_WINDOW_DAYS
 
     let checkoutToken = null
-    if (bill.status === 'due') {
+    if (paymentOpen) {
       const nowMs = now.getTime()
       const isoNow = now.toISOString()
       checkoutToken = generateOpaqueToken('chk')
@@ -119,6 +125,8 @@ export function createBillingService(db, config) {
       amount: bill.amount,
       dueDate: bill.dueDate,
       daysUntilDue: bill.daysUntilDue,
+      paymentWindowDays: PAYMENT_WINDOW_DAYS,
+      paymentOpen,
       checkoutToken,
       latePolicy: standardLatePolicy(bill.dueDate),
       ...(report ? { transferReport: {

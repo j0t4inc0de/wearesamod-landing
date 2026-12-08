@@ -22,6 +22,9 @@ export function validateClientPayload(body) {
   const service = typeof body.service === 'string' ? body.service.trim() : ''
   const amount = typeof body.amount === 'number' ? body.amount : Number(body.amount)
   const dueDay = typeof body.dueDay === 'number' ? body.dueDay : Number(body.dueDay)
+  const rawStartPeriod = body.billingStartPeriod === undefined || body.billingStartPeriod === null
+    ? ''
+    : typeof body.billingStartPeriod === 'string' ? body.billingStartPeriod.trim() : null
 
   if (!rut) return { error: 'invalid_rut' }
   if (!/[\p{L}\p{N}]/u.test(name) || name.length > 120 || hasControlCharacter.test(name)) {
@@ -36,8 +39,11 @@ export function validateClientPayload(body) {
   if (!Number.isInteger(dueDay) || dueDay < 1 || dueDay > 31) {
     return { error: 'invalid_due_day' }
   }
+  if (rawStartPeriod === null || (rawStartPeriod !== '' && !/^\d{4}-(0[1-9]|1[0-2])$/.test(rawStartPeriod))) {
+    return { error: 'invalid_billing_start_period' }
+  }
 
-  return { values: { rut, name, service, amount, dueDay } }
+  return { values: { rut, name, service, amount, dueDay, billingStartPeriod: rawStartPeriod } }
 }
 
 export function validateTransferPayload(body, today = chileToday()) {

@@ -159,8 +159,8 @@ async function openEditor(client) {
   closeEditor()
   notice.value = ''
   error.value = ''
-  clientForm.value = client ? { ...client, rut: formatRut(client.rut) } : {
-    id: null, rut: '', name: '', service: '', amount: '', dueDay: '',
+  clientForm.value = client ? { billingStartPeriod: '', ...client, rut: formatRut(client.rut) } : {
+    id: null, rut: '', name: '', service: '', amount: '', dueDay: '', billingStartPeriod: '',
   }
   await nextTick()
   editorTitle.value?.focus()
@@ -418,6 +418,14 @@ watch(error, (message) => {
                     :aria-describedby="clientErrors.dueDay ? 'staff-dueDay-error' : 'staff-dueDay-hint'" @input="updateNumber($event, 'dueDay')">
                   <span v-if="clientErrors.dueDay" id="staff-dueDay-error" class="field-error">{{ clientErrors.dueDay }}</span>
                   <span v-else id="staff-dueDay-hint" class="hint">Del 1 al 31. En un mes corto vence el último día.</span>
+                </label>
+                <label class="field sm:col-span-2">Ciclo de facturación (mes de inicio / próximo cobro)
+                  <input id="staff-billingStartPeriod" v-model="clientForm.billingStartPeriod" type="month"
+                    :disabled="busy" :aria-invalid="Boolean(clientErrors.billingStartPeriod)"
+                    :aria-describedby="clientErrors.billingStartPeriod ? 'staff-billingStartPeriod-error' : 'staff-billingStartPeriod-hint'"
+                    @input="clientErrors.billingStartPeriod = ''">
+                  <span v-if="clientErrors.billingStartPeriod" id="staff-billingStartPeriod-error" class="field-error">{{ clientErrors.billingStartPeriod }}</span>
+                  <span v-else id="staff-billingStartPeriod-hint" class="hint">Opcional: elige desde qué mes cobrar (ej. próximo mes si este ciclo ya está cubierto). Déjalo vacío para cobrar el mes actual.</span>
                 </label>
                 <aside class="rounded-xl border border-violet-300/20 bg-violet-300/5 p-4 sm:col-span-2" aria-labelledby="staff-late-policy">
                   <h3 id="staff-late-policy" class="text-sm font-semibold text-violet-100">Política de atraso para todos los clientes</h3>

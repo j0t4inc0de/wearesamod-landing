@@ -82,7 +82,7 @@ test('full Pago Fácil and staff API lifecycle', async () => {
 
     const created = await api(srv.baseUrl, '/staff/clients', {
       cookie,
-      body: { rut: '44.444.444-4', name: 'Empresa Demo', service: 'Soporte web', amount: 85000, dueDay: 20 },
+      body: { rut: '44.444.444-4', name: 'Empresa Demo', service: 'Soporte web', amount: 85000, dueDay: Number(chileToday().slice(8, 10)) },
     })
     assert.equal(created.status, 201)
     assert.equal(created.data.rut, '44444444-4')
@@ -203,8 +203,9 @@ test('transfer review persists the notification and only staff can confirm the p
       body: { email: 'admin@wearesamod.com', password: 'secret-password' },
     })
     const cookie = login.headers.get('set-cookie').split(';')[0]
+    const dueToday = Number(chileToday().slice(8, 10))
     const client = await api(srv.baseUrl, '/staff/clients', {
-      cookie, body: { rut: '44444444-4', name: 'Cliente Demo', service: 'Sistema', amount: 85000, dueDay: 31 },
+      cookie, body: { rut: '44444444-4', name: 'Cliente Demo', service: 'Sistema', amount: 85000, dueDay: dueToday },
     })
     assert.equal(client.status, 201)
     const body = { rut: '44444444-4', period: currentChilePeriod(), systemName: 'Sistema', amount: 85000, paidOn: chileToday() }
@@ -226,13 +227,33 @@ test('transfer review persists the notification and only staff can confirm the p
     const notice = { reportId: row.id, localName: body.systemName, amount: body.amount, paidOn: body.paidOn }
     assert.deepEqual(notifications, [notice, notice])
     const route = '/staff/transfer-reports/' + row.id
+    const reject = { method: 'PATCH', cookie, body: { decision: 'reject', reason: 'Monto no recibido' } }
+    assert.equal((await api(srv.baseUrl, route, reject)).data.status, 'rejected')
+    const retry = await api(srv.baseUrl, '/transfer-reports', { body })
+    assert.equal(retry.status, 201)
+    const inbox2 = await api(srv.baseUrl, '/staff/transfer-reports', { method: 'GET', cookie })
+    const newRoute = '/staff/transfer-reports/' + inbox2.data[0].id
     const decision = { method: 'PATCH', cookie, body: { decision: 'approve' } }
-    assert.equal((await api(srv.baseUrl, route, { ...decision, cookie: undefined })).status, 401)
-    assert.equal((await api(srv.baseUrl, route, decision)).data.status, 'approved')
-    assert.equal((await api(srv.baseUrl, route, decision)).status, 409)
+    assert.equal((await api(srv.baseUrl, newRoute, { ...decision, cookie: undefined })).status, 401)
+    assert.equal((await api(srv.baseUrl, newRoute, decision)).data.status, 'approved')
+    assert.equal((await api(srv.baseUrl, newRoute, decision)).status, 409)
     const paid = await api(srv.baseUrl, '/consulta', { body: { rut: body.rut } })
     assert.equal(paid.data.status, 'paid')
     assert.equal((await api(srv.baseUrl, '/staff/clients/' + client.data.id + '/payments', { method: 'GET', cookie })).data.length, 1)
+
+    const [cy, cm] = currentChilePeriod().split('-').map(Number)
+    const nextPeriod = cm === 12 ? `${cy + 1}-01` : `${cy}-${String(cm + 1).padStart(2, '0')}`
+    const earlyClient = await api(srv.baseUrl, '/staff/clients', {
+      cookie, body: { rut: '55.555.555-5', name: 'Ciclo Futuro', service: 'Web', amount: 40000, dueDay: 28, billingStartPeriod: nextPeriod },
+    })
+    assert.equal(earlyClient.status, 201)
+    assert.equal(earlyClient.data.billingStartPeriod, nextPeriod)
+    const earlyLookup = await api(srv.baseUrl, '/consulta', { body: { rut: '55.555.555-5' } })
+    assert.equal(earlyLookup.data.paymentOpen, false)
+    const earlyReport = await api(srv.baseUrl, '/transfer-reports', {
+      body: { rut: '55.555.555-5', period: nextPeriod, systemName: 'Futuro', amount: 40000, paidOn: chileToday() },
+    })
+    assert.equal(earlyReport.status, 409)
   } finally {
     await srv.close()
   }

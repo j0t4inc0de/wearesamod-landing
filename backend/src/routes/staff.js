@@ -12,12 +12,12 @@ export function createStaffRouter({ db, config, auth, billing }) {
   const findClientByIdStmt = db.prepare('SELECT * FROM clients WHERE id = ? LIMIT 1')
   const findClientByRutStmt = db.prepare('SELECT id FROM clients WHERE rut = ? LIMIT 1')
   const insertClientStmt = db.prepare(
-    `INSERT INTO clients (id, rut, name, service, amount, due_day, active, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)`,
+    `INSERT INTO clients (id, rut, name, service, amount, due_day, billing_start_period, active, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
   )
   const updateClientStmt = db.prepare(
     `UPDATE clients
-     SET rut = ?, name = ?, service = ?, amount = ?, due_day = ?, updated_at = ?
+     SET rut = ?, name = ?, service = ?, amount = ?, due_day = ?, billing_start_period = ?, updated_at = ?
      WHERE id = ?`,
   )
   const updateClientStatusStmt = db.prepare(
@@ -95,7 +95,7 @@ export function createStaffRouter({ db, config, auth, billing }) {
     const now = new Date()
     const isoNow = now.toISOString()
     const id = generateOpaqueToken('cli')
-    insertClientStmt.run(id, values.rut, values.name, values.service, values.amount, values.dueDay, isoNow, isoNow)
+    insertClientStmt.run(id, values.rut, values.name, values.service, values.amount, values.dueDay, values.billingStartPeriod, isoNow, isoNow)
     const created = findClientByIdStmt.get(id)
     return res.status(201).json(billing.formatClientResponse(created, now))
   })
@@ -117,7 +117,7 @@ export function createStaffRouter({ db, config, auth, billing }) {
     }
 
     const now = new Date()
-    updateClientStmt.run(values.rut, values.name, values.service, values.amount, values.dueDay, now.toISOString(), existing.id)
+    updateClientStmt.run(values.rut, values.name, values.service, values.amount, values.dueDay, values.billingStartPeriod, now.toISOString(), existing.id)
     const updated = findClientByIdStmt.get(existing.id)
     return res.status(200).json(billing.formatClientResponse(updated, now))
   })
