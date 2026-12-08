@@ -40,7 +40,7 @@ const scrollTo = (id) => {
         <span class="text-xl font-extrabold tracking-tight text-white">
           we are <span class="bg-gradient-to-r from-brand-primary to-brand-accent bg-clip-text text-transparent">samod</span>
         </span>
-        <span class="w-2 h-2 rounded-full bg-brand-secondary animate-pulse"></span>
+        <span class="w-2 h-2 rounded-full bg-[#8b5cf6]"></span>
       </a>
 
       <!-- Desktop Links -->

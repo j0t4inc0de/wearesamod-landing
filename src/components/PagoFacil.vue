@@ -250,8 +250,11 @@ onUnmounted(clearTransferConfirmTimer)
   <div class="payment-shell flex min-h-screen flex-col">
     <header class="border-b border-brand-border">
       <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-5 sm:px-8">
-        <a href="/" class="text-xl font-extrabold tracking-tight text-white">
-          we are <span class="text-violet-300">samod</span>
+        <a href="/" class="flex items-center gap-2 group">
+          <span class="text-xl font-extrabold tracking-tight text-white">
+            we are <span class="bg-gradient-to-r from-brand-primary to-brand-accent bg-clip-text text-transparent">samod</span>
+          </span>
+          <span class="w-2 h-2 rounded-full bg-[#8b5cf6]"></span>
         </a>
         <a href="/" class="text-sm font-medium text-slate-300 hover:text-white">Volver al inicio</a>
       </div>

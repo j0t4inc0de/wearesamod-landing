@@ -178,10 +178,7 @@ const triggerBotResponse = (text) => {
               <div>
                 <div class="flex items-center gap-2">
                   <h4 class="text-sm font-bold text-white">Samod AI Agent</h4>
-                  <span class="flex h-2 w-2 relative">
-                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand-secondary opacity-75"></span>
-                    <span class="relative inline-flex rounded-full h-2 w-2 bg-brand-secondary"></span>
-                  </span>
+                  <span class="inline-flex rounded-full h-2 w-2 bg-[#8b5cf6]"></span>
                 </div>
                 <span class="text-[10px] text-brand-muted">Autónomo • n8n Workflow Engine</span>
               </div>
