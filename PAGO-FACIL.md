@@ -174,6 +174,8 @@ Ejemplo de respuesta al registrar una transferencia. El historial devuelve un ar
 }
 ```
 
+El flujo de **Pago realizado** avisa al equipo por correo y deja la decisión en el panel. Consulta el [contrato de aprobación manual y las instrucciones de n8n](./n8n/APROBACION-MANUAL.md).
+
 ## Integración en servidor
 
 1. Levanta el backend en la red Docker externa `proxy_network` con un nombre alcanzable desde Nginx. El servicio debe atender las rutas completas bajo `/api/pago-facil/`. Aprovisiona la cuenta del equipo y las credenciales del proveedor en el entorno del backend.

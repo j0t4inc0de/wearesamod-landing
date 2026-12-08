@@ -1,0 +1,91 @@
+{
+  "name": "Pago Fácil · aviso de transferencia recibida",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "pago-facil-transferencia-recibida",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "name": "Aviso del backend",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        160
+      ],
+      "id": "bfa5e324-ecef-4bc4-9f0b-527371b2eb32",
+      "webhookId": "9e3d1028-a68d-437c-b2b6-b69918af278b"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const id = $input.first().json.body?.reportId;\nif (typeof id !== 'string' || !/^[A-Za-z0-9_-]{1,100}$/.test(id)) {\n  throw new Error('Identificador de aviso inválido');\n}\nreturn [{ json: { reportId: id } }];"
+      },
+      "name": "Validar aviso",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        160
+      ],
+      "id": "af679bc6-71e1-4768-b873-843c414363db"
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "wearesamod@gmail.com",
+        "subject": "=Transferencia por revisar · {{ $json.reportId }}",
+        "emailType": "html",
+        "message": "=<div style=\"margin:0;padding:32px 12px;background:#f1eff7;font-family:Arial,sans-serif;color:#211832\"><table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\" style=\"max-width:560px;margin:auto;background:#ffffff;border:1px solid #e7e0ef;border-radius:18px;overflow:hidden\"><tr><td style=\"padding:24px 28px;background:#201333;color:#ffffff;font-size:19px;font-weight:700\">Samod <span style=\"color:#d8baff;font-size:14px;font-weight:400\">· Pago Fácil</span></td></tr><tr><td style=\"padding:30px 28px\"><h1 style=\"margin:0 0 12px;font-size:26px;line-height:1.2;color:#211832\">Transferencia por revisar</h1><p style=\"margin:0 0 20px;font-size:15px;line-height:1.6;color:#514761\">Un cliente informó una transferencia. Revisa los datos del aviso y verifica el abono en Mercado Pago antes de aprobarlo.</p><table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\" style=\"margin:0 0 20px;background:#f4effb;border-radius:10px;color:#382958;font-size:14px\"><tr><td style=\"padding:14px 16px\"><strong>Local</strong><br>{{ String($('Aviso del backend').first().json.body.localName || 'Sin dato').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') }}</td></tr><tr><td style=\"padding:0 16px 14px\"><strong>Monto transferido</strong><br>{{ Number.isSafeInteger($('Aviso del backend').first().json.body.amount) ? '$' + String($('Aviso del backend').first().json.body.amount).replace(/\\B(?=(\\d{3})+(?!\\d))/g, '.') + ' CLP' : 'Sin dato' }}</td><td style=\"padding:0 16px 14px\"><strong>Fecha de transferencia</strong><br>{{ /^\\d{4}-\\d{2}-\\d{2}$/.test($('Aviso del backend').first().json.body.paidOn) ? $('Aviso del backend').first().json.body.paidOn.split('-').reverse().join('/') : 'Sin dato' }}</td></tr></table><p style=\"margin:0 0 24px;padding:12px 14px;background:#f4effb;border-radius:8px;font-size:14px;color:#382958\">Referencia del aviso <strong>{{ $json.reportId }}</strong></p><a href=\"https://wearesamod.com/login\" style=\"display:inline-block;padding:13px 20px;background:#5a3294;color:#ffffff;border-radius:9px;text-decoration:none;font-size:15px;font-weight:700\">Revisar en Pago Fácil</a></td></tr></table></div>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "name": "Enviar correo a Samod",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        480,
+        160
+      ],
+      "id": "e211fcaf-9c22-4f00-93f2-90c7c92269a0"
+    }
+  ],
+  "connections": {
+    "Aviso del backend": {
+      "main": [
+        [
+          {
+            "node": "Validar aviso",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validar aviso": {
+      "main": [
+        [
+          {
+            "node": "Enviar correo a Samod",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Santiago",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  },
+  "pinData": {}
+}
