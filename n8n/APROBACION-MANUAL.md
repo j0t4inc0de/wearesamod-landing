@@ -1,5 +1,7 @@
 # Avisos de transferencia y aprobación manual
 
+Para instalar y comprobar el flujo en el servidor, sigue la [guía de despliegue de n8n y Pago Fácil](../docs/DESPLIEGUE-N8N-PAGO-FACIL.md).
+
 El cliente consulta su RUT en `/pago-facil`. **Pago realizado** muestra el formulario con nombre del local, monto, RUT consultado y fecha de transferencia. El equipo revisa los avisos y el abono en Mercado Pago desde `/login`. La aprobación registra el pago. El rechazo guarda un motivo visible en Pago Fácil. El campo `systemName` del contrato conserva el nombre declarado del local.
 
 En Vite, consulta el RUT ficticio `44.444.444-4` y envía un aviso. Abre `/login` en el mismo navegador y usa las credenciales de demostración. Puedes confirmar o rechazar el aviso desde **Transferencias por revisar**. La demo guarda datos en el navegador. El envío de correo se prueba en n8n con su credencial Gmail.
