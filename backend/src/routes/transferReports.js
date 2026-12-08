@@ -68,12 +68,16 @@ export function createTransferReportsRouter({ db, auth, billing }) {
 
   router.post('/transfer-reports', limit, (req, res) => {
     const now = new Date()
+    const today = chileToday(now)
     const rut = normalizeRut(req.body?.rut)
-    const { error, values } = validateTransferPayload(req.body, chileToday(now))
-    const systemName = typeof req.body?.systemName === 'string' ? req.body.systemName.trim() : ''
-    const amount = req.body?.amount
-    if (error || !rut || !/[\p{L}\p{N}]/u.test(systemName) || /\p{Cc}/u.test(systemName)
-      || systemName.length > 160 || !Number.isSafeInteger(amount) || amount < 1) {
+    const period = typeof req.body?.period === 'string' ? req.body.period.trim() : ''
+    const paidOn = typeof req.body?.paidOn === 'string' && req.body.paidOn.trim() ? req.body.paidOn.trim() : today
+    const { error, values } = validateTransferPayload({ period, paidOn, reference: '' }, today)
+    const rawSystemName = typeof req.body?.systemName === 'string' ? req.body.systemName.trim() : ''
+    const rawAmount = req.body?.amount
+    if (error || !rut
+      || (rawSystemName && (!/[\p{L}\p{N}]/u.test(rawSystemName) || /\p{Cc}/u.test(rawSystemName) || rawSystemName.length > 160))
+      || (rawAmount !== undefined && rawAmount !== null && (!Number.isSafeInteger(rawAmount) || rawAmount < 1))) {
       return res.status(422).json({ error: error || 'invalid_transfer_report' })
     }
 
@@ -95,6 +99,8 @@ export function createTransferReportsRouter({ db, auth, billing }) {
         deleteOutboxByReport.run(existingReport.id)
         deleteReportById.run(existingReport.id)
       }
+      const systemName = rawSystemName || client.name
+      const amount = rawAmount ?? bill.amount
       const id = generateOpaqueToken('tr')
       const suspensionAt = chileDayStart(standardLatePolicy(bill.dueDate).effectiveDate)
       const suspended = now.getTime() >= suspensionAt
@@ -114,7 +120,7 @@ export function createTransferReportsRouter({ db, auth, billing }) {
   router.patch('/staff/transfer-reports/:id', auth.requireStaff, (req, res) => {
     const { decision } = req.body ?? {}
     const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim() : ''
-    if (!['approve', 'reject'].includes(decision) || (decision === 'reject' && (!reason || reason.length > 250))) {
+    if (!['approve', 'reject'].includes(decision) || reason.length > 250) {
       return res.status(422).json({ error: 'invalid_decision' })
     }
 

@@ -129,11 +129,10 @@ export function createBillingService(db, config) {
       paymentOpen,
       checkoutToken,
       latePolicy: standardLatePolicy(bill.dueDate),
-      ...(report ? { transferReport: {
+      ...(report && report.status !== 'rejected' ? { transferReport: {
         status: report.status,
         protectedUntil: report.protected_until,
         serviceSuspended: Boolean(report.service_suspended),
-        ...(report.reason ? { reason: report.reason } : {}),
       } } : {}),
     }
   }

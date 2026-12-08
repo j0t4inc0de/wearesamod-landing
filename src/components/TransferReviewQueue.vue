@@ -44,7 +44,7 @@ async function confirm() {
   busy.value = true
   error.value = ''
   try {
-    const updated = await decideTransferReport(id, { decision, ...(decision === 'reject' ? { reason: reason.value.trim() } : {}) })
+    const updated = await decideTransferReport(id, { decision })
     rows.value = rows.value.map(row => row.id === id ? updated : row)
     selection.value = null
     notice.value = decision === 'approve' ? 'Transferencia aprobada.' : 'Transferencia rechazada.'
@@ -97,13 +97,10 @@ onMounted(refresh)
           <button type="button" class="rounded-lg bg-rose-300/10 px-3 py-2 text-sm font-semibold text-rose-100" :disabled="busy" @click="begin(row.id, 'reject')">Rechazar</button>
         </div>
         <form v-if="selection?.id === row.id" class="mt-3 rounded-lg border border-white/10 p-3" @submit.prevent="confirm">
-          <label v-if="selection.decision === 'reject'" class="grid gap-2 text-sm">
-            Motivo del rechazo visible para el cliente
-            <textarea v-model.trim="reason" class="rounded-lg glass-input px-3 py-2" rows="2" maxlength="250" required :disabled="busy"></textarea>
-          </label>
+          <p v-if="selection.decision === 'reject'" class="text-sm text-slate-200">¿Confirmas rechazar este aviso? La mensualidad volverá a quedar pendiente.</p>
           <p v-else class="text-sm text-slate-200">Confirma solo si comprobaste el abono completo en Mercado Pago.</p>
           <div class="mt-3 flex flex-wrap gap-2 text-sm">
-            <button type="submit" class="rounded-lg bg-violet-300 px-3 py-2 font-semibold text-[#211331] disabled:opacity-50" :disabled="busy || (selection.decision === 'reject' && !reason)">{{ selection.decision === 'approve' ? 'Confirmar aprobación' : 'Confirmar rechazo' }}</button>
+            <button type="submit" class="rounded-lg bg-violet-300 px-3 py-2 font-semibold text-[#211331] disabled:opacity-50" :disabled="busy">{{ selection.decision === 'approve' ? 'Confirmar aprobación' : 'Confirmar rechazo' }}</button>
             <button type="button" class="px-3 py-2 text-violet-100" :disabled="busy" @click="selection = null">Cancelar</button>
           </div>
         </form>
