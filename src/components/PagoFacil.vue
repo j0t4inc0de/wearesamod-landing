@@ -415,7 +415,7 @@ onUnmounted(clearTransferConfirmTimer)
               <div v-if="bill.status === 'processing'" id="transfer-status" tabindex="-1" class="mt-4 rounded-xl border border-violet-300/25 bg-violet-400/5 p-4" role="status">
                 <h3 class="font-semibold text-white">Pago en espera de revisión</h3>
                 <p class="mt-1 text-sm leading-relaxed text-slate-300">Recibimos tu aviso de transferencia. Verificaremos el abono en Mercado Pago y actualizaremos tu mensualidad.</p>
-                <p v-if="bill.transferReport?.protectedUntil" class="mt-2 text-sm text-violet-100">Tu servicio queda protegido temporalmente hasta el <strong>{{ transferDeadline.format(new Date(bill.transferReport.protectedUntil)) }}</strong> mientras revisamos el pago.</p>
+                <p v-if="bill.transferReport?.protectedUntil" class="mt-2 text-sm text-violet-100">Tu servicio seguirá activo normalmente mientras confirmamos tu transferencia.</p>
                 <p v-else-if="bill.transferReport?.serviceSuspended" class="mt-2 text-sm text-slate-300">La habilitación del servicio queda a cargo de nuestro equipo después de verificar el abono.</p>
                 <p class="mt-2 text-xs text-slate-400">Cualquier consulta escríbenos a <a href="mailto:wearesamod@gmail.com" class="font-semibold text-violet-300 hover:underline">wearesamod@gmail.com</a>.</p>
               </div>
@@ -436,7 +436,7 @@ onUnmounted(clearTransferConfirmTimer)
           Registramos tu aviso de transferencia. Nuestro equipo verificará el abono en Mercado Pago y confirmará tu mensualidad a la brevedad.
         </p>
         <p v-if="bill?.transferReport?.protectedUntil" class="mt-3 rounded-lg border border-violet-400/25 bg-violet-400/10 px-3.5 py-2.5 text-sm text-violet-100">
-          Tu servicio cuenta con protección temporal hasta el <strong>{{ transferDeadline.format(new Date(bill.transferReport.protectedUntil)) }}</strong> mientras revisamos tu pago.
+          Tu servicio seguirá activo normalmente mientras confirmamos tu transferencia.
         </p>
         <p v-else-if="bill?.transferReport?.serviceSuspended" class="mt-3 rounded-lg border border-amber-300/25 bg-amber-300/10 px-3.5 py-2.5 text-sm text-amber-100">
           Una vez confirmado el abono, nuestro equipo rehabilitará tu servicio.
