@@ -32,7 +32,7 @@ const scrollTo = (id) => {
 
         <!-- Subtitle -->
         <p class="text-lg md:text-xl text-brand-muted mb-10 max-w-2xl leading-relaxed">
-        Digitalizamos tu negocio con páginas web, menús QR, sistemas de caja y automatización con Inteligencia Artificial para que vendas más y operes sin fricción.
+          Creamos automatizaciones con n8n, sistemas POS, páginas web y asistentes virtuales para negocios en Chile.
         </p>
 
         <!-- CTAs -->

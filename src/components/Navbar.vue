@@ -36,7 +36,7 @@ const scrollTo = (id) => {
   >
     <div class="max-w-7xl mx-auto flex items-center justify-between">
       <!-- Logo -->
-      <a href="#" @click.prevent="scrollTo('hero')" class="flex items-center gap-2 group">
+      <a href="#hero" @click.prevent="scrollTo('hero')" class="flex items-center gap-2 group">
         <span class="text-xl font-extrabold tracking-tight text-white">
           we are <span class="bg-gradient-to-r from-brand-primary to-brand-accent bg-clip-text text-transparent">samod</span>
         </span>
@@ -45,10 +45,10 @@ const scrollTo = (id) => {
 
       <!-- Desktop Links -->
       <div class="hidden md:flex items-center gap-4 lg:gap-8">
-        <a @click.prevent="scrollTo('services')" href="#servicios" class="text-sm font-medium text-brand-muted hover:text-white transition-colors cursor-pointer">Servicios</a>
-        <a @click.prevent="scrollTo('method')" href="#metodo" class="text-sm font-medium text-brand-muted hover:text-white transition-colors cursor-pointer">Nuestro Método</a>
-        <a @click.prevent="scrollTo('about')" href="#nosotros" class="text-sm font-medium text-brand-muted hover:text-white transition-colors cursor-pointer">Quiénes Somos</a>
-        <a @click.prevent="scrollTo('contact')" href="#contacto" class="text-sm font-medium text-brand-muted hover:text-white transition-colors cursor-pointer">Contacto</a>
+        <a @click.prevent="scrollTo('services')" href="#services" class="text-sm font-medium text-brand-muted hover:text-white transition-colors cursor-pointer">Servicios</a>
+        <a @click.prevent="scrollTo('method')" href="#method" class="text-sm font-medium text-brand-muted hover:text-white transition-colors cursor-pointer">Nuestro Método</a>
+        <a @click.prevent="scrollTo('about')" href="#about" class="text-sm font-medium text-brand-muted hover:text-white transition-colors cursor-pointer">Quiénes Somos</a>
+        <a @click.prevent="scrollTo('contact')" href="#contact" class="text-sm font-medium text-brand-muted hover:text-white transition-colors cursor-pointer">Contacto</a>
         <a href="/pago-facil" class="whitespace-nowrap text-sm font-semibold text-violet-300 transition-colors hover:text-white">Pago Fácil</a>
       </div>
 
@@ -56,7 +56,7 @@ const scrollTo = (id) => {
       <div class="hidden md:flex items-center gap-3">
         <a 
           @click.prevent="scrollTo('contact')"
-          href="#contacto"
+          href="#contact"
           class="relative inline-flex items-center justify-center whitespace-nowrap px-4 py-2 text-xs font-semibold tracking-wider text-white uppercase transition-all duration-300 rounded-lg glass-panel shadow-neon-primary animate-pulse hover:animate-none hover:shadow-none hover:border-brand-primary/50"
         >
           Auditoría Gratis
@@ -94,14 +94,14 @@ const scrollTo = (id) => {
         v-if="isMenuOpen" 
         class="absolute top-full left-0 w-full bg-brand-dark/95 backdrop-blur-2xl border-b border-brand-border py-6 px-8 flex flex-col gap-5 md:hidden shadow-2xl"
       >
-        <a @click.prevent="scrollTo('services')" href="#servicios" class="text-base font-medium text-brand-muted hover:text-white transition-colors py-1">Servicios</a>
-        <a @click.prevent="scrollTo('method')" href="#metodo" class="text-base font-medium text-brand-muted hover:text-white transition-colors py-1">Nuestro Método</a>
-        <a @click.prevent="scrollTo('about')" href="#nosotros" class="text-base font-medium text-brand-muted hover:text-white transition-colors py-1">Quiénes Somos</a>
-        <a @click.prevent="scrollTo('contact')" href="#contacto" class="text-base font-medium text-brand-muted hover:text-white transition-colors py-1">Contacto</a>
+        <a @click.prevent="scrollTo('services')" href="#services" class="text-base font-medium text-brand-muted hover:text-white transition-colors py-1">Servicios</a>
+        <a @click.prevent="scrollTo('method')" href="#method" class="text-base font-medium text-brand-muted hover:text-white transition-colors py-1">Nuestro Método</a>
+        <a @click.prevent="scrollTo('about')" href="#about" class="text-base font-medium text-brand-muted hover:text-white transition-colors py-1">Quiénes Somos</a>
+        <a @click.prevent="scrollTo('contact')" href="#contact" class="text-base font-medium text-brand-muted hover:text-white transition-colors py-1">Contacto</a>
         <a href="/pago-facil" class="py-1 text-base font-semibold text-violet-300 transition-colors hover:text-white">Pago Fácil</a>
         <a 
           @click.prevent="scrollTo('contact')"
-          href="#contacto"
+          href="#contact"
           class="w-full text-center py-3 text-sm font-semibold tracking-wider text-white uppercase rounded-lg bg-gradient-to-r from-brand-primary to-brand-accent shadow-neon-primary animate-pulse hover:animate-none hover:shadow-none transition-all duration-300"
         >
           Auditoría Gratis

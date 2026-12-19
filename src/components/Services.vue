@@ -22,7 +22,7 @@ const serviceGroups = [
       },
       {
         id: 'pos',
-        title: 'Sistema de Caja y Pedidos',
+        title: 'Sistemas POS para caja y pedidos',
         description: 'Punto de venta simple y a medida para controlar caja, comandas, turnos e inventario en tiempo real desde cualquier dispositivo.',
         badge: 'Operación',
         features: ['Control de caja y ventas', 'Gestión de comandas y pedidos', 'Resúmenes diarios automáticos']
@@ -30,12 +30,12 @@ const serviceGroups = [
     ]
   },
   {
-    category: 'Automatización e Inteligencia Artificial',
+    category: 'Automatizaciones con n8n y asistentes virtuales',
     subtitle: 'Herramientas que trabajan 24/7 para ahorrarte trabajo manual.',
     items: [
       {
         id: 'whatsapp',
-        title: 'Asistentes de WhatsApp 24/7',
+        title: 'Asistentes virtuales para WhatsApp',
         description: 'Atiende a tus clientes a cualquier hora. Respondemos dudas frecuentes, mostramos tu disponibilidad y agendamos citas directo en tu calendario.',
         badge: 'Popular',
         features: ['Conectado a tu WhatsApp', 'Respuestas naturales y rápidas', 'Agendamiento automático']

@@ -10,8 +10,9 @@ import About from './components/About.vue'
 import Contact from './components/Contact.vue'
 import PagoFacil from './components/PagoFacil.vue'
 
-const isPaymentPage = /^\/pago-facil\/?$/.test(window.location.pathname)
-const isLoginPage = /^\/login\/?$/.test(window.location.pathname)
+const { pathname } = defineProps({ pathname: { type: String, default: '/' } })
+const isPaymentPage = /^\/pago-facil\/?$/.test(pathname)
+const isLoginPage = /^\/login\/?$/.test(pathname)
 const PagoFacilAdmin = defineAsyncComponent(() => import('./components/PagoFacilAdmin.vue'))
 </script>
 
