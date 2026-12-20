@@ -9,16 +9,19 @@ import Method from './components/Method.vue'
 import About from './components/About.vue'
 import Contact from './components/Contact.vue'
 import PagoFacil from './components/PagoFacil.vue'
+import NotFound from './components/NotFound.vue'
 
 const { pathname } = defineProps({ pathname: { type: String, default: '/' } })
 const isPaymentPage = /^\/pago-facil\/?$/.test(pathname)
 const isLoginPage = /^\/login\/?$/.test(pathname)
+const isKnownPage = pathname === '/' || pathname === '' || isPaymentPage || isLoginPage
 const PagoFacilAdmin = defineAsyncComponent(() => import('./components/PagoFacilAdmin.vue'))
 </script>
 
 <template>
   <PagoFacil v-if="isPaymentPage" />
   <PagoFacilAdmin v-else-if="isLoginPage" />
+  <NotFound v-else-if="!isKnownPage" />
   <div v-else class="min-h-screen bg-brand-dark flex flex-col selection:bg-brand-primary/30 selection:text-white overflow-x-hidden w-full relative">
     <!-- Navbar Navigation -->
     <Navbar />

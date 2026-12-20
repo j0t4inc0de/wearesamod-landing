@@ -1,5 +1,5 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
-import { renderLanding } from '../node_modules/.samod-prerender/entry-server.js'
+import { renderLanding, renderNotFound } from '../node_modules/.samod-prerender/entry-server.js'
 
 const dist = new URL('../dist/', import.meta.url)
 const index = new URL('index.html', dist)
@@ -42,3 +42,11 @@ for (const [route, title] of [['pago-facil', 'Pago Fácil'], ['login', 'Panel de
   await writeFile(new URL('index.html', directory), shell.replace(baseTitle,
     `<title>${title} | We Are Samod</title>\n    <meta name="robots" content="noindex">`))
 }
+
+const notFoundHtml = await renderNotFound()
+await writeFile(
+  new URL('404.html', dist),
+  shell
+    .replace(baseTitle, '<title>Página no encontrada | We Are Samod</title>\n    <meta name="robots" content="noindex">')
+    .replace(appRoot, () => `<div id="app" data-prerendered>${notFoundHtml}</div>`)
+)
