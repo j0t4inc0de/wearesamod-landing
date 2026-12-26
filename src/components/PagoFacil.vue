@@ -26,12 +26,12 @@ const receipt = ref(null)
 const copiedTransfer = ref(false)
 
 const bankTransfer = {
-  holder: 'Juan Erices',
-  bank: 'Mercado Pago',
-  accountType: 'Vista',
-  accountNumber: '1044022898',
-  rut: '21.351.502-0',
-  email: 'wearesamod@gmail.com',
+  holder: import.meta.env.VITE_BANK_HOLDER || 'We Are Samod',
+  bank: import.meta.env.VITE_BANK_NAME || 'Mercado Pago',
+  accountType: import.meta.env.VITE_BANK_ACCOUNT_TYPE || 'Cuenta Vista',
+  accountNumber: import.meta.env.VITE_BANK_ACCOUNT_NUMBER || '',
+  rut: import.meta.env.VITE_BANK_RUT || '',
+  email: import.meta.env.VITE_BANK_EMAIL || 'wearesamod@gmail.com',
 }
 
 async function copyTransferDetails() {

@@ -2,32 +2,18 @@
  * Cloudflare Worker — Automatic Failover for We Are Samod
  *
  * Behavior:
- * 1. Normal mode: proxies traffic to jota-server via the existing Cloudflare Tunnel.
+ * 1. Normal mode: ALWAYS prioritizes jota-server via the existing Cloudflare Tunnel.
  * 2. Failover mode (jota-server offline / power outage -> HTTP 502/503/504/520-530 or timeout):
  *    - Landing page (/) and all static assets are served automatically from Cloudflare env.ASSETS.
- *    - /pago-facil (and /login) renders a branded maintenance page with real bank transfer
- *      details, 1-click copy, WhatsApp and email buttons.
+ *    - /pago-facil (and /login) renders a branded maintenance page reading bank transfer &
+ *      WhatsApp details from Cloudflare Worker Secrets/Variables (zero personal data in Git).
  *    - /api/pago-facil/* returns a clean 503 JSON response.
  *    - Uses a 20s in-isolate circuit breaker so assets load instantly during an outage,
- *      then automatically re-probes jota-server and restores full mode as soon as power returns.
+ *      then automatically re-probes jota-server and restores full mode when power returns.
  *
  * Testing tip: append ?failover_preview=1 to any URL (e.g. /pago-facil?failover_preview=1)
  * or open the *.workers.dev URL to preview failover mode even while jota-server is online.
  */
-
-const BANK_TRANSFER = {
-  holder: 'Juan Erices',
-  rut: '21.351.502-0',
-  bank: 'Mercado Pago',
-  accountType: 'Cuenta Vista',
-  accountNumber: '1044022898',
-  email: 'wearesamod@gmail.com',
-  whatsappDisplay: '+56 9 4899 1554',
-  whatsappUrl:
-    'https://wa.me/56948991554?text=Hola%2C%20adjunto%20comprobante%20de%20transferencia%20de%20mi%20mensualidad%20en%20We%20Are%20Samod.',
-  mailtoUrl:
-    'mailto:wearesamod@gmail.com?subject=Comprobante%20de%20mensualidad%20-%20We%20Are%20Samod',
-}
 
 let originDownUntil = 0
 
@@ -35,15 +21,77 @@ function isOriginDownStatus(status) {
   return status === 502 || status === 503 || status === 504 || (status >= 520 && status <= 530)
 }
 
-function renderPagoFacilMaintenanceHtml() {
-  const copyPayload = [
-    `Nombre: ${BANK_TRANSFER.holder}`,
-    `RUT: ${BANK_TRANSFER.rut}`,
-    `Banco: ${BANK_TRANSFER.bank}`,
-    `Tipo de cuenta: ${BANK_TRANSFER.accountType}`,
-    `Número de cuenta: ${BANK_TRANSFER.accountNumber}`,
-    `Correo: ${BANK_TRANSFER.email}`,
-  ].join('\\n')
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
+function getTransferConfig(env) {
+  const holder = (env.BANK_HOLDER || '').trim()
+  const rut = (env.BANK_RUT || '').trim()
+  const bank = (env.BANK_NAME || '').trim()
+  const accountType = (env.BANK_ACCOUNT_TYPE || '').trim()
+  const accountNumber = (env.BANK_ACCOUNT_NUMBER || '').trim()
+  const email = (env.BANK_EMAIL || 'wearesamod@gmail.com').trim()
+  const whatsappDigits = String(env.WHATSAPP_NUMBER || '').replace(/[^\d]/g, '')
+  const whatsappDisplay = (env.WHATSAPP_DISPLAY || (whatsappDigits ? `+${whatsappDigits}` : '')).trim()
+
+  const whatsappUrl = whatsappDigits
+    ? `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(
+        'Hola, adjunto comprobante de transferencia de mi mensualidad en We Are Samod.'
+      )}`
+    : ''
+
+  const mailtoUrl = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(
+    'Comprobante de mensualidad - We Are Samod'
+  )}`
+
+  return {
+    holder,
+    rut,
+    bank,
+    accountType,
+    accountNumber,
+    email,
+    whatsappDisplay,
+    whatsappUrl,
+    mailtoUrl,
+  }
+}
+
+function renderPagoFacilMaintenanceHtml(env) {
+  const cfg = getTransferConfig(env)
+
+  const rows = [
+    ['Nombre', cfg.holder],
+    ['RUT', cfg.rut],
+    ['Banco', cfg.bank],
+    ['Tipo de cuenta', cfg.accountType],
+    ['Número de cuenta', cfg.accountNumber],
+    ['Correo', cfg.email],
+  ].filter(([, val]) => Boolean(val))
+
+  const rowsHtml = rows
+    .map(
+      ([label, val]) =>
+        `<div class="row"><span class="label">${escapeHtml(label)}</span><span class="val">${escapeHtml(val)}</span></div>`
+    )
+    .join('\n          ')
+
+  const copyPayloadJson = JSON.stringify(rows.map(([label, val]) => `${label}: ${val}`).join('\n')).replace(
+    /</g,
+    '\\u003c'
+  )
+
+  const whatsappBtnHtml = cfg.whatsappUrl
+    ? `<a class="btn btn-wsp" href="${escapeHtml(cfg.whatsappUrl)}" target="_blank" rel="noopener noreferrer">
+            WhatsApp${cfg.whatsappDisplay ? ` (${escapeHtml(cfg.whatsappDisplay)})` : ''}
+          </a>`
+    : ''
 
   return `<!doctype html>
 <html lang="es-CL">
@@ -254,7 +302,7 @@ function renderPagoFacilMaintenanceHtml() {
     @media (min-width: 560px) {
       .card { padding: 36px 34px; }
       h1 { font-size: 32px; }
-      .actions-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      .actions-row { display: grid; grid-template-columns: ${cfg.whatsappUrl ? '1fr 1fr' : '1fr'}; gap: 10px; }
     }
   </style>
 </head>
@@ -284,23 +332,16 @@ function renderPagoFacilMaintenanceHtml() {
       <div class="bank-box">
         <div class="bank-title">Datos para transferencia bancaria</div>
         <div class="rows">
-          <div class="row"><span class="label">Nombre</span><span class="val">${BANK_TRANSFER.holder}</span></div>
-          <div class="row"><span class="label">RUT</span><span class="val">${BANK_TRANSFER.rut}</span></div>
-          <div class="row"><span class="label">Banco</span><span class="val">${BANK_TRANSFER.bank}</span></div>
-          <div class="row"><span class="label">Tipo de cuenta</span><span class="val">${BANK_TRANSFER.accountType}</span></div>
-          <div class="row"><span class="label">Número de cuenta</span><span class="val">${BANK_TRANSFER.accountNumber}</span></div>
-          <div class="row"><span class="label">Correo</span><span class="val">${BANK_TRANSFER.email}</span></div>
+          ${rowsHtml}
         </div>
       </div>
 
       <div class="actions">
         <button id="copy-btn" type="button" class="btn btn-copy">Copiar datos de transferencia</button>
         <div class="actions-row">
-          <a class="btn btn-wsp" href="${BANK_TRANSFER.whatsappUrl}" target="_blank" rel="noopener noreferrer">
-            WhatsApp (${BANK_TRANSFER.whatsappDisplay})
-          </a>
-          <a class="btn btn-mail" href="${BANK_TRANSFER.mailtoUrl}">
-            Enviar al correo
+          ${whatsappBtnHtml}
+          <a class="btn btn-mail" href="${escapeHtml(cfg.mailtoUrl)}">
+            Enviar al correo (${escapeHtml(cfg.email)})
           </a>
         </div>
       </div>
@@ -312,7 +353,7 @@ function renderPagoFacilMaintenanceHtml() {
   <script>
     (function () {
       var btn = document.getElementById('copy-btn');
-      var text = "${copyPayload}";
+      var text = ${copyPayloadJson};
       if (!btn) return;
       btn.addEventListener('click', function () {
         function done() {
@@ -339,7 +380,6 @@ function renderPagoFacilMaintenanceHtml() {
 async function handleFailover(request, env, url) {
   const cleanPath = url.pathname.replace(/\/+$/, '') || '/'
 
-  // /api/pago-facil/* -> structured 503 JSON
   if (cleanPath.startsWith('/api/pago-facil')) {
     return new Response(
       JSON.stringify({
@@ -359,9 +399,8 @@ async function handleFailover(request, env, url) {
     )
   }
 
-  // /pago-facil or /login -> branded maintenance page with real transfer details
   if (cleanPath === '/pago-facil' || cleanPath === '/login') {
-    return new Response(renderPagoFacilMaintenanceHtml(), {
+    return new Response(renderPagoFacilMaintenanceHtml(env), {
       status: 503,
       headers: {
         'Content-Type': 'text/html; charset=utf-8',
@@ -372,7 +411,6 @@ async function handleFailover(request, env, url) {
     })
   }
 
-  // Landing & all static assets -> serve cleanly from Cloudflare Assets
   if (env.ASSETS) {
     const assetRes = await env.ASSETS.fetch(request)
     const headers = new Headers(assetRes.headers)
@@ -402,12 +440,10 @@ export default {
     const timeoutMs = Number(env.ORIGIN_TIMEOUT_MS) || 3200
     const cooldownMs = Number(env.FAILOVER_COOLDOWN_MS) || 20000
 
-    // Fast path while jota-server is known to be down (avoids waiting 3.2s per asset)
     if (now < originDownUntil) {
       return handleFailover(request, env, url)
     }
 
-    // Try jota-server via Cloudflare Tunnel first
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), timeoutMs)
 
@@ -420,7 +456,6 @@ export default {
         return originRes
       }
 
-      // Origin tunnel returned 502/503/504/520-530 -> trip circuit breaker & failover
       originDownUntil = Date.now() + cooldownMs
       return handleFailover(request, env, url)
     } catch {
