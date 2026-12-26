@@ -10,6 +10,7 @@ import About from './components/About.vue'
 import Contact from './components/Contact.vue'
 import PagoFacil from './components/PagoFacil.vue'
 import NotFound from './components/NotFound.vue'
+import samodLogo from './assets/samod-logo.png'
 
 const { pathname } = defineProps({ pathname: { type: String, default: '/' } })
 const isPaymentPage = /^\/pago-facil\/?$/.test(pathname)
@@ -41,11 +42,12 @@ const PagoFacilAdmin = defineAsyncComponent(() => import('./components/PagoFacil
     <footer class="border-t border-brand-border/60 py-12 px-6 md:px-12 bg-brand-darker/60 relative overflow-hidden">
       <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6 relative z-10">
         <!-- Logo -->
-        <div class="flex items-center gap-2">
-          <span class="text-lg font-extrabold text-white">
-            we are <span class="bg-gradient-to-r from-brand-primary to-brand-accent bg-clip-text text-transparent">samod</span>
-          </span>
-          <span class="w-1.5 h-1.5 rounded-full bg-brand-secondary"></span>
+        <div class="flex items-center">
+          <img
+            :src="samodLogo"
+            alt="We Are Samod"
+            class="h-8 sm:h-9 w-auto object-contain"
+          />
         </div>
 
         <!-- Copyright -->

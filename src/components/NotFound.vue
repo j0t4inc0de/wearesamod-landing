@@ -1,14 +1,15 @@
+<script setup>
+import samodLogo from '../assets/samod-logo.png'
+</script>
+
 <template>
   <div class="min-h-screen bg-brand-dark text-white flex flex-col justify-between px-6 py-10 relative overflow-hidden">
     <div class="glow-orb w-[320px] h-[320px] bg-brand-primary -top-24 -left-24 opacity-30"></div>
     <div class="glow-orb w-[280px] h-[280px] bg-brand-accent -bottom-24 -right-24 opacity-25"></div>
 
     <header class="max-w-5xl w-full mx-auto relative z-10">
-      <a href="/" class="inline-flex items-center gap-2">
-        <span class="text-xl font-extrabold tracking-tight text-white">
-          we are <span class="bg-gradient-to-r from-brand-primary to-brand-accent bg-clip-text text-transparent">samod</span>
-        </span>
-        <span class="w-2 h-2 rounded-full bg-[#8b5cf6]"></span>
+      <a href="/" class="inline-flex items-center" aria-label="We Are Samod">
+        <img :src="samodLogo" alt="We Are Samod" class="h-9 sm:h-10 w-auto object-contain" />
       </a>
     </header>
 

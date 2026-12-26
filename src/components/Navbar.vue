@@ -1,5 +1,6 @@
 <script setup>
 import { ref, onMounted, onUnmounted } from 'vue'
+import samodLogo from '../assets/samod-logo.png'
 
 const isScrolled = ref(false)
 const isMenuOpen = ref(false)
@@ -36,11 +37,12 @@ const scrollTo = (id) => {
   >
     <div class="max-w-7xl mx-auto flex items-center justify-between">
       <!-- Logo -->
-      <a href="#hero" @click.prevent="scrollTo('hero')" class="flex items-center gap-2 group">
-        <span class="text-xl font-extrabold tracking-tight text-white">
-          we are <span class="bg-gradient-to-r from-brand-primary to-brand-accent bg-clip-text text-transparent">samod</span>
-        </span>
-        <span class="w-2 h-2 rounded-full bg-[#8b5cf6]"></span>
+      <a href="#hero" @click.prevent="scrollTo('hero')" class="flex items-center group" aria-label="We Are Samod">
+        <img
+          :src="samodLogo"
+          alt="We Are Samod"
+          class="h-9 sm:h-10 w-auto object-contain transition-transform duration-200 group-hover:scale-[1.03]"
+        />
       </a>
 
       <!-- Desktop Links -->
