@@ -1,6 +1,6 @@
 <script setup>
 import TransferReviewQueue from './TransferReviewQueue.vue'
-import samodLogo from '../assets/samod-logo.png'
+import SamodLogo from './SamodLogo.vue'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { chileToday } from '../payments/calendar.js'
 import { latePolicyMessage } from '../payments/latePolicy.js'
@@ -292,7 +292,7 @@ watch(error, (message) => {
     <header class="border-b border-white/10">
       <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-5 py-4 sm:px-8">
         <a href="/" class="flex items-center" aria-label="We Are Samod">
-          <img :src="samodLogo" alt="We Are Samod" class="h-9 sm:h-10 w-auto object-contain" />
+          <SamodLogo size-class="h-9 sm:h-10 w-auto" />
         </a>
         <button v-if="session" type="button" class="secondary" :disabled="busy" @click="logout">Cerrar sesión</button>
         <a v-else href="/" class="text-sm font-medium text-slate-300 hover:text-white">Volver al inicio</a>

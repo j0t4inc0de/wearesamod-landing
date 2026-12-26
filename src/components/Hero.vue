@@ -1,4 +1,6 @@
 <script setup>
+import SamodMascot from './SamodMascot.vue'
+
 const scrollTo = (id) => {
   const element = document.getElementById(id)
   if (element) {
@@ -91,10 +93,8 @@ const scrollTo = (id) => {
             <div class="flex items-center justify-between border-b border-brand-border/40 pb-4 mb-4">
               <div class="flex items-center gap-3">
                 <div class="relative">
-                  <div class="w-10 h-10 rounded-full bg-brand-primary/20 flex items-center justify-center text-brand-primary font-bold text-sm">
-                    S
-                  </div>
-                  <span class="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-brand-secondary border-2 border-brand-darker"></span>
+                  <SamodMascot size-class="w-10 h-10" />
+                  <span class="pointer-events-none absolute bottom-0 right-0 w-3 h-3 rounded-full bg-brand-secondary border-2 border-brand-darker"></span>
                 </div>
                 <div>
                   <h4 class="text-sm font-semibold text-white">Agente Samod AI</h4>

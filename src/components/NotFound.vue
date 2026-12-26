@@ -1,5 +1,5 @@
 <script setup>
-import samodLogo from '../assets/samod-logo.png'
+import SamodLogo from './SamodLogo.vue'
 </script>
 
 <template>
@@ -9,7 +9,7 @@ import samodLogo from '../assets/samod-logo.png'
 
     <header class="max-w-5xl w-full mx-auto relative z-10">
       <a href="/" class="inline-flex items-center" aria-label="We Are Samod">
-        <img :src="samodLogo" alt="We Are Samod" class="h-9 sm:h-10 w-auto object-contain" />
+        <SamodLogo size-class="h-9 sm:h-10 w-auto" />
       </a>
     </header>
 

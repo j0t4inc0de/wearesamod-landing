@@ -4,7 +4,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { checkoutEnabled, checkoutStatus, demoMode, lookupBill, startCheckout } from '../payments/api.js'
 import { formatRut, normalizeRut, updateRutField } from '../payments/rut.js'
 import { standardLatePolicy } from '../payments/latePolicy.js'
-import samodLogo from '../assets/samod-logo.png'
+import SamodLogo from './SamodLogo.vue'
 
 const rut = ref('')
 const rutInput = ref(null)
@@ -252,7 +252,7 @@ onUnmounted(clearTransferConfirmTimer)
     <header class="border-b border-brand-border">
       <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-5 sm:px-8">
         <a href="/" class="flex items-center group" aria-label="We Are Samod">
-          <img :src="samodLogo" alt="We Are Samod" class="h-9 sm:h-10 w-auto object-contain transition-transform duration-200 group-hover:scale-[1.03]" />
+          <SamodLogo size-class="h-9 sm:h-10 w-auto" />
         </a>
         <a href="/" class="text-sm font-medium text-slate-300 hover:text-white">Volver al inicio</a>
       </div>
