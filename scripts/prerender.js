@@ -11,7 +11,7 @@ if (!shell.includes(appRoot) || !shell.includes(baseTitle)) {
 }
 
 const siteUrl = 'https://wearesamod.com/'
-const title = 'Automatizaciones n8n, sistemas POS y desarrollo web en Chile | Samod'
+const title = 'We Are Samod — Soluciones Digitales & IA'
 const description = 'We Are Samod desarrolla automatizaciones con n8n, sistemas POS, páginas web y asistentes virtuales para negocios en Chile.'
 const organization = {
   '@context': 'https://schema.org',
