@@ -1,0 +1,13 @@
+name = "wearesamod-landing"
+main = "worker.js"
+compatibility_date = "2025-03-01"
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+run_worker_first = true
+not_found_handling = "404-page"
+
+[vars]
+ORIGIN_TIMEOUT_MS = "3200"
+FAILOVER_COOLDOWN_MS = "20000"
