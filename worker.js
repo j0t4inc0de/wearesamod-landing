@@ -179,27 +179,6 @@ function renderPagoFacilMaintenanceHtml(env) {
       padding: 30px 26px;
       box-shadow: 0 20px 50px rgba(0,0,0,0.45);
     }
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 6px 12px;
-      border-radius: 999px;
-      background: rgba(139, 92, 246, 0.16);
-      border: 1px solid rgba(139, 92, 246, 0.35);
-      color: #DDD6FE;
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      margin-bottom: 16px;
-    }
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: #FBBF24;
-    }
     h1 {
       font-size: 28px;
       font-weight: 800;
@@ -322,7 +301,6 @@ function renderPagoFacilMaintenanceHtml(env) {
 
   <main>
     <section class="card" aria-labelledby="maint-title">
-      <div class="badge"><span class="dot"></span>Mantenimiento temporal</div>
       <h1 id="maint-title">Pago Fácil en mantenimiento.</h1>
       <p class="lead">
         Si hoy debe pagar su mensualidad haga la transferencia a los datos de abajo y mande el comprobante a nuestro WhatsApp o correo.
