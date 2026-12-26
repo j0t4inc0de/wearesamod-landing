@@ -406,6 +406,27 @@ async function handleFailover(request, env, url) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url)
+
+    // Public contact fallback config (reuses Cloudflare Worker env without exposing secrets in Git)
+    if (url.pathname === '/api/contact-config') {
+      const cfg = getTransferConfig(env)
+      const whatsappDigits = String(env.WHATSAPP_NUMBER || '').replace(/[^\d]/g, '')
+      return new Response(
+        JSON.stringify({
+          whatsappNumber: whatsappDigits,
+          whatsappDisplay: cfg.whatsappDisplay,
+          email: 'contacto@wearesamod.com',
+        }),
+        {
+          status: 200,
+          headers: {
+            'Content-Type': 'application/json; charset=utf-8',
+            'Cache-Control': 'public, max-age=300',
+          },
+        }
+      )
+    }
+
     const isPreviewFailover =
       url.searchParams.get('failover_preview') === '1' ||
       url.hostname.endsWith('.workers.dev')

@@ -10,17 +10,70 @@ const form = ref({
 })
 
 // Submission State
-const status = ref('idle') // 'idle' | 'submitting' | 'success' | 'error'
-const errorMessage = ref('')
+const status = ref('idle') // 'idle' | 'submitting' | 'success' | 'whatsapp_fallback'
+const whatsappFallbackUrl = ref('')
+const mailtoFallbackUrl = ref('')
+const whatsappDisplay = ref('')
 
-// REPLACE THIS with your production n8n webhook URL (e.g. 'https://n8n.wearesamod.com/webhook/contact-form')
+// Production n8n webhook URL
 const webhookUrl = ref(import.meta.env.VITE_N8N_WEBHOOK_URL || 'https://n8n.wearesamod.com/webhook/contact')
+
+function buildContactLinks(digits, email) {
+  const lines = [
+    'Hola We Are Samod, quiero solicitar una auditoría / cotización:',
+    '',
+    `Nombre: ${form.value.name}`,
+    `Correo: ${form.value.email}`,
+    `Teléfono: ${form.value.phone}`,
+    form.value.company ? `Empresa: ${form.value.company}` : null,
+    `Proyecto / Proceso: ${form.value.message}`,
+  ].filter((line) => line !== null)
+
+  const body = lines.join('\n')
+  const cleanDigits = String(digits || '').replace(/[^\d]/g, '')
+  const wspUrl = cleanDigits
+    ? `https://wa.me/${cleanDigits}?text=${encodeURIComponent(body)}`
+    : ''
+  const targetEmail = email || 'contacto@wearesamod.com'
+  const mailUrl = `mailto:${encodeURIComponent(targetEmail)}?subject=${encodeURIComponent(
+    `Solicitud de auditoría - ${form.value.name || 'Cliente Web'}`
+  )}&body=${encodeURIComponent(body)}`
+
+  return { wspUrl, mailUrl }
+}
+
+async function resolveFallbackContact() {
+  let digits = String(import.meta.env.VITE_WHATSAPP_NUMBER || '').replace(/[^\d]/g, '')
+  let display = String(import.meta.env.VITE_WHATSAPP_DISPLAY || '')
+  let email = 'contacto@wearesamod.com'
+
+  if (!digits) {
+    try {
+      const cfgController = new AbortController()
+      const cfgTimer = setTimeout(() => cfgController.abort(), 1800)
+      const cfgRes = await fetch('/api/contact-config', { signal: cfgController.signal })
+      clearTimeout(cfgTimer)
+      if (cfgRes.ok) {
+        const data = await cfgRes.json()
+        digits = String(data.whatsappNumber || '').replace(/[^\d]/g, '')
+        display = String(data.whatsappDisplay || '')
+        email = data.email || email
+      }
+    } catch {
+      // Fall back to email only if config is unavailable
+    }
+  }
+
+  return { digits, display, email }
+}
 
 const handleSubmit = async () => {
   if (status.value === 'submitting') return
   status.value = 'submitting'
-  errorMessage.value = ''
-  
+
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), 2500)
+
   try {
     const response = await fetch(webhookUrl.value, {
       method: 'POST',
@@ -31,22 +84,25 @@ const handleSubmit = async () => {
         ...form.value,
         submittedAt: new Date().toISOString(),
         source: 'Landing Page'
-      })
+      }),
+      signal: controller.signal
     })
-    
+    clearTimeout(timer)
+
     if (response.ok || response.status === 200 || response.status === 201) {
       status.value = 'success'
-      // Clear form
       form.value = { name: '', email: '', phone: '', company: '', message: '' }
-    } else {
-      throw new Error(`Error en el servidor: ${response.statusText}`)
+      return
     }
-  } catch (error) {
-    console.error('Error enviando formulario:', error)
-    // For demo purposes, if n8n endpoint is not configured yet, we explain to user.
-    // However, we want to show a clear error or simulate success for now.
-    status.value = 'error'
-    errorMessage.value = 'No se pudo enviar el mensaje. Asegúrate de configurar tu webhook de n8n o inténtalo más tarde.'
+    throw new Error(`HTTP ${response.status}`)
+  } catch {
+    clearTimeout(timer)
+    const { digits, display, email } = await resolveFallbackContact()
+    const { wspUrl, mailUrl } = buildContactLinks(digits, email)
+    whatsappFallbackUrl.value = wspUrl
+    mailtoFallbackUrl.value = mailUrl
+    whatsappDisplay.value = display
+    status.value = 'whatsapp_fallback'
   }
 }
 </script>
@@ -126,7 +182,7 @@ const handleSubmit = async () => {
         <div class="lg:col-span-7 p-8 md:p-10 rounded-3xl glass-panel border-brand-border/60 shadow-glass">
           
           <!-- Idle / Submitting states -->
-          <form v-if="status === 'idle' || status === 'submitting' || status === 'error'" @submit.prevent="handleSubmit" class="space-y-6">
+          <form v-if="status === 'idle' || status === 'submitting'" @submit.prevent="handleSubmit" class="space-y-6">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
               <!-- Nombre -->
               <div class="flex flex-col gap-2">
@@ -200,11 +256,6 @@ const handleSubmit = async () => {
               ></textarea>
             </div>
 
-            <!-- Error message alert -->
-            <div v-if="status === 'error'" class="p-4 rounded-xl border border-red-500/20 bg-red-500/10 text-xs text-red-400">
-              {{ errorMessage }}
-            </div>
-
             <!-- Submit Button -->
             <button 
               type="submit"
@@ -221,10 +272,50 @@ const handleSubmit = async () => {
                   <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                   <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                 </svg>
-                {{ status === 'submitting' ? 'Enviando a n8n...' : 'Enviar Solicitud' }}
+                {{ status === 'submitting' ? 'Preparando solicitud...' : 'Enviar Solicitud' }}
               </span>
             </button>
           </form>
+
+          <!-- WhatsApp Instant Fallback State (when n8n is offline / unreachable) -->
+          <div v-else-if="status === 'whatsapp_fallback'" class="h-full flex flex-col items-center justify-center text-center py-8 space-y-6">
+            <div class="w-16 h-16 rounded-full bg-brand-secondary/15 border border-brand-secondary/30 flex items-center justify-center text-brand-secondary">
+              <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+              </svg>
+            </div>
+            <div class="space-y-2">
+              <h3 class="text-xl font-bold text-white">¡Tu mensaje está listo!</h3>
+              <p class="text-sm text-brand-muted max-w-md mx-auto leading-relaxed">
+                Preparamos tu solicitud con todos tus datos para enviarla directo por WhatsApp y responderte más rápido.
+              </p>
+            </div>
+
+            <div class="w-full max-w-sm space-y-3">
+              <a
+                v-if="whatsappFallbackUrl"
+                :href="whatsappFallbackUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="w-full py-3.5 px-5 rounded-xl text-sm font-bold text-emerald-950 bg-brand-secondary hover:opacity-95 transition-opacity flex items-center justify-center gap-2"
+              >
+                <span>Abrir WhatsApp con mi solicitud</span>
+              </a>
+              <a
+                :href="mailtoFallbackUrl"
+                class="w-full py-3 px-5 rounded-xl text-xs font-semibold text-white glass-panel hover:border-brand-primary/50 transition-colors flex items-center justify-center"
+              >
+                Enviar por correo (contacto@wearesamod.com)
+              </a>
+              <button
+                type="button"
+                @click="status = 'idle'"
+                class="w-full py-2 text-xs font-medium text-brand-muted hover:text-white transition-colors"
+              >
+                Volver y editar datos
+              </button>
+            </div>
+          </div>
 
           <!-- Success State -->
           <div v-else-if="status === 'success'" class="h-full flex flex-col items-center justify-center text-center py-12 space-y-6">
